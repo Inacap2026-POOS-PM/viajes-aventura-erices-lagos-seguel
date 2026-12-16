@@ -11,4 +11,13 @@
 ## Trazabilidad
 | Caso de uso | Actor | RF que cubre |
 |---|---|---|
-| CU-01 | | RF-01 |
+| CU-001 | Administrador | RF-001 RF-002 RF-011 RF-015 |
+| CU-002 | Administrador | RF-006 |
+| CU-003 | Administrador | RF-003 RF-004 RF-005 RF-011 |
+| CU-004 | Administrador | RF-009 |
+| CU-005 | Administrador | RF-008 RF-011 |
+| CU-006 | Agente de ventas | RF- |
+| CU-007 | Agente de ventas | RF-010 RF-013 |
+| CU-008 | Agente de ventas | RF-011 |
+| CU-009 | Agente de ventas | RF-007 |
+| CU-010 | Agente de ventas | RF- |
