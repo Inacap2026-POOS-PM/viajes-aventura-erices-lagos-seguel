@@ -1,0 +1,49 @@
+"""Pruebas del paso 9 (inicio de sesión). Ejecutar: python -m unittest"""
+import secrets
+import sqlite3
+import unittest
+
+from infraestructura.conexion import conectar, crear_tablas
+from infraestructura.usuario_repositorio import UsuarioRepositorio
+
+
+class PruebaLogin(unittest.TestCase):
+    def setUp(self):
+        self.conexion = conectar(":memory:")
+        crear_tablas(self.conexion)
+        self.usuarios = UsuarioRepositorio(self.conexion)
+        # Clave generada al azar: no queda ninguna contraseña escrita en el código.
+        self.clave = secrets.token_urlsafe(12)
+        self.usuarios.crear("Ana Pérez", "ana", self.clave, "agente")
+
+    def tearDown(self):
+        self.conexion.close()
+
+    def test_datos_correctos_entran(self):
+        usuario = self.usuarios.autenticar("ana", self.clave)
+        self.assertIsNotNone(usuario)
+        self.assertEqual(usuario.rol, "agente")
+
+    def test_usuario_inexistente_y_clave_mala_dan_lo_mismo(self):
+        self.assertIsNone(self.usuarios.autenticar("nadie", self.clave))
+        self.assertIsNone(self.usuarios.autenticar("ana", "otra-clave-cualquiera"))
+
+    def test_la_clave_no_se_puede_leer_en_la_bd(self):
+        fila = self.conexion.execute("SELECT password_hash FROM usuario").fetchone()
+        self.assertNotIn(self.clave, fila[0])
+        self.assertTrue(fila[0].startswith("$2"))  # formato bcrypt
+
+    def test_inyeccion_sql_no_entra(self):
+        self.assertIsNone(self.usuarios.autenticar("' OR '1'='1", "' OR '1'='1"))
+
+    def test_validaciones(self):
+        with self.assertRaises(ValueError):
+            self.usuarios.crear("Ana", "ana", secrets.token_urlsafe(12), "agente")  # repetido
+        with self.assertRaises(ValueError):
+            self.usuarios.crear("Luis", "luis", "corta", "agente")
+        with self.assertRaises(ValueError):
+            self.usuarios.crear("Luis", "luis", secrets.token_urlsafe(12), "jefe")
+
+
+if __name__ == "__main__":
+    unittest.main()

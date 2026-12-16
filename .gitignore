@@ -222,3 +222,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .DS_Store
+
+# Base de datos local de SQLite (cada integrante genera la suya)
+*.db
+
+# Notas locales de Diego (no se suben)
+CAMBIOS_PARA_EL_GRUPO.md
