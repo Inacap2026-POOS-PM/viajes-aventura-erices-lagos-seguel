@@ -9,7 +9,7 @@ Los commits no indican cuándo hubo ayuda de IA. Esta bitácora es donde lo decl
 
 | Integrante | Herramienta | Para qué |
 | --- | --- | --- |
-| Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos, revisión de validaciones. |
+| Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos, revisión de validaciones e interfaz gráfica. |
 | Gino Erices | Claude | Mejoras |
 | Francisco Lagos | [completar] | [completar] |
 
@@ -65,7 +65,20 @@ inexistente.
 | --- | --- | --- | --- |
 | Revisar las validaciones de todo el código. | Encontró 9 datos sin sentido que se aceptaban; el más grave: **el mismo cliente se podía registrar dos veces con un cero adelante en el RUT**. También nombres como "123", usuarios `admin` y `ADMIN`, claves `12345678` y destinos repetidos. | **Aceptado**, con la condición de no romper los datos existentes: las reglas se revisan solo al crear o modificar. 16 pruebas nuevas, incluidas pruebas con datos antiguos. | Las reglas quedaron en el dominio y los repositorios, así protegen la consola y la ventana a la vez. |
 
+### 17/12: interfaz gráfica (Tkinter)
+
+| Qué pedí | Qué respondió la IA | Decisión | Por qué |
+| --- | --- | --- | --- |
+| Saber si el profe pedía interfaz gráfica. | Revisó las 13 issues y ninguna la pedía; con las láminas de la clase vimos que la lámina 11 muestra un "Mockup de la aplicación en Python GUI". | **Aceptado:** hacerla. | Mejor tenerla que no; la consola se mantiene igual. |
+| Una interfaz intuitiva ("los usuarios se equivocan") y distinta a las de otros grupos. | Interfaz en Tkinter: reserva en 4 pasos con resumen, pase de reserva, validación mientras se escribe, calendario, "Deshacer", Ctrl+K y tema claro/oscuro. Se basó en heurísticas de usabilidad conocidas (prevenir errores, mostrar el estado del sistema). | **Aceptado**, después de revisar capturas de cada pantalla. | Cumple el mockup y no deja ingresar datos imposibles. |
+| Usar librerías más vistosas (como CustomTkinter). | Recomendó Tkinter, que viene con Python. | **Descartado** usar librerías externas. | En el PC del profe tiene que funcionar sin instalar nada nuevo. |
+| Que la interfaz validara por su cuenta. | La hizo usar las mismas funciones de `dominio/` y los mismos repositorios que la consola, sin SQL propio. | **Aceptado.** | Las reglas quedan en un solo lugar y las pruebas anteriores siguen sirviendo. |
+| Trabajar sin romper lo del grupo. | Todo en archivos nuevos (`interfaz.py`, `gui/`, `tests/test_interfaz.py`), sin tocar los existentes, primero solo en mi PC y después en una rama aparte. | **Aceptado.** | Gino y Francisco seguían trabajando en `main`. |
+| Intentar romper la interfaz. | 20 ataques: entradas absurdas, doble clic, dos ventanas a la vez, base ocupada, 2.000 paquetes. Encontró 9 problemas; el más grave: **apretar "Confirmar" dos veces guardaba dos reservas**. También pantallas de hasta 21 s con muchos datos y textos cortados con el zoom de Windows al 150 %. | **Aceptado:** se corrigieron todos, con 11 pruebas de la interfaz. | Sin probarlo así, esos errores habrían llegado a la entrega. |
+
 ### Lo que aprendí revisando a la IA
+- **Que algo se vea bien no significa que funcione bien.** La interfaz se veía terminada,
+  pero recién al atacarla apareció que un doble clic guardaba dos reservas.
 - **La IA no conoce las decisiones del grupo.** Su borrador seguía las issues del profe,
   pero no el modelo ni el diagrama que hicimos nosotros. Hubo que compararlo y ajustarlo.
 - **Hay que revisar lo que escribe, incluso la documentación.** Por ejemplo, el README

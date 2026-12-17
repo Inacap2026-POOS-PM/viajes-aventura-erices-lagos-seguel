@@ -102,16 +102,36 @@ cliente (2), reserva (3) y venta (5).
   `confirmada`, `anulada` (los cupos vuelven al paquete) o `vendida`.
 - **Venta:** se hace sobre una reserva confirmada, calcula el total y muestra el recibo.
 
+### Interfaz gráfica (ventanas)
+
+```
+python interfaz.py
+```
+
+Hace lo mismo que el menú de consola, pero con ventanas (Tkinter, que viene con Python: no
+hay que instalar nada más). Usa la misma base `agencia.db`, las mismas clases y los mismos
+repositorios, así que lo que se guarda en una versión se ve en la otra.
+
+- **Nueva reserva paso a paso:** paquete, cliente, pasajeros y confirmar, con el total a la
+  vista. Si el cliente no existe, se registra ahí mismo. Al confirmar se muestra un "pase".
+- **Validación mientras se escribe:** los campos de números no aceptan letras, las fechas se
+  eligen en un calendario y cada dato muestra ✓ o el error en palabras simples.
+- **Eliminar se puede deshacer** desde el aviso que aparece, o recuperar después.
+- **Ctrl+K** busca cualquier acción; hay tema oscuro y claro.
+- **Seguridad:** mismo login con bcrypt; tras 3 intentos fallidos se bloquea 30 segundos; un
+  agente no ve las pantallas de administrador; la sesión se cierra sola tras 10 minutos sin uso.
+
 ## Cómo correr las pruebas
 
 ```
 python -m unittest -v
 ```
 
-Deben pasar 44 pruebas: 7 de inicio de sesión (`tests/test_login.py`), 5 de reservas
+Deben pasar 55 pruebas: 7 de inicio de sesión (`tests/test_login.py`), 5 de reservas
 (`tests/test_reservas.py`), 12 de clientes, destinos, paquetes, costos, anulaciones y
-ventas (`tests/test_agencia.py`), 4 de las clases del diagrama (`tests/test_clases.py`) y
-16 de validación de datos (`tests/test_validaciones.py`).
+ventas (`tests/test_agencia.py`), 4 de las clases del diagrama (`tests/test_clases.py`),
+16 de validación de datos (`tests/test_validaciones.py`) y 11 de la interfaz gráfica
+(`tests/test_interfaz.py`; abren la ventana escondida).
 Usan su propia base temporal y no tocan `agencia.db`.
 
 ## Estructura de carpetas
@@ -119,6 +139,13 @@ Usan su propia base temporal y no tocan `agencia.db`.
 ```
 viajes-aventura-erices-lagos-seguel/
 ├── main.py                 Inicio de sesión y menú principal según el rol.
+├── interfaz.py             Abre la interfaz gráfica (python interfaz.py).
+├── gui/                    Interfaz gráfica con Tkinter (no escribe SQL: usa los repositorios).
+│   ├── ventana.py          Login, menú lateral, Ctrl+K, tema y cierre por inactividad.
+│   ├── vistas_agencia.py   Inicio, catálogo, nueva reserva, reservas y ventas, clientes.
+│   ├── vistas_admin.py     Destinos, paquetes, costos asociados y usuarios.
+│   ├── componentes.py      Campos que se validan solos, calendario, avisos, pase de reserva.
+│   └── estilo.py           Colores de los dos temas y formatos ($1.234.567, 12/03/2027).
 ├── pantallas.py            Una función por cada opción del menú.
 ├── entrada.py              Pide datos por consola y los valida (texto, número, fecha...).
 ├── requirements.txt        Librerías que hay que instalar.
@@ -244,3 +271,5 @@ El plan de trabajo, con responsables, fechas y estado de cada tarea, está en la
 - `calcular_costo()` de los paquetes y la clase `AgenteDeViaje` del diagrama.
 - Con acuerdo del grupo, corrección final de documentos: RNF de arquitectura, usabilidad y
   validación, trazabilidad de casos de uso, backlog, título del BPMN y carta Gantt.
+- Interfaz gráfica con Tkinter (`interfaz.py` y `gui/`), según el mockup de la clase, con sus
+  pruebas (`tests/test_interfaz.py`).
