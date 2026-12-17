@@ -11,7 +11,7 @@ Los commits no indican cuándo hubo ayuda de IA. Esta bitácora es donde lo decl
 | --- | --- | --- |
 | Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos, revisión de validaciones. |
 | Gino Erices | Claude | Mejoras |
-| Francisco Lagos | [completar] | [completar] |
+| Francisco Lagos | Claude (Web) | Revisión de diagrama de clases y modelo relacional. |
 
 ---
 
@@ -99,11 +99,10 @@ inexistente.
 ---
 
 
-## Francisco Lagos
-
-| Fecha | Qué pedí | Qué respondió la IA | Decisión (aceptado / modificado / descartado) | Por qué |
+### 16/12
+| Qué pedí | Qué respondió la IA | Decisión (aceptado / modificado / descartado) | Por qué |
 | --- | --- | --- | --- | --- |
-| [completar] | | | | |
+| Comparativas entre el modelo de caso de usos y modelo relacional | Entrega inconsistencias de los atributos | **Aceptado** | Al revisar a detalle las clases y tablas creadas en conjunto con los atributos, faltaban atributos por lo que se completa para cumplir con la consistencia del proyecto. |
 
 ### Lo que aprendí revisando a la IA
-- [completar]
+- Registrar errores al momento de escribir los distintos modelos y su comprensión.
