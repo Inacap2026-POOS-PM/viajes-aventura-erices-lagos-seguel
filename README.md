@@ -1,5 +1,20 @@
 # Viajes Aventura
 
+> [!IMPORTANT]
+> **¿Buscas la versión con interfaz gráfica (ventanas)? Está en la rama
+> [`interfaz-grafica`](https://github.com/Inacap2026-POOS-PM/viajes-aventura-erices-lagos-seguel/tree/interfaz-grafica).**
+>
+> Esta rama (`main`) tiene la aplicación de consola (`python main.py`). La rama
+> `interfaz-grafica` tiene **todo lo de `main` más** las ventanas (`python interfaz.py`),
+> con las mismas clases, la misma base de datos y las mismas validaciones.
+> Se separó para no mezclar la interfaz con la versión de consola mientras se probaba.
+>
+> Para descargarla:
+> - **En GitHub:** botón de ramas (arriba a la izquierda, dice `main`) → `interfaz-grafica`
+>   → botón verde **Code** → **Download ZIP**.
+> - **Con git:** `git clone -b interfaz-grafica https://github.com/Inacap2026-POOS-PM/viajes-aventura-erices-lagos-seguel.git`
+>   (o, si ya está clonado: `git fetch` y `git switch interfaz-grafica`).
+
 Aplicación de consola para una agencia de viajes. Se centra en la gestión de paquetes
 turísticos, el registro y seguimiento de reservas, y la gestión del sistema.
 
