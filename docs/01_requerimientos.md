@@ -1,7 +1,7 @@
 # Requerimientos Funcionales
 | ID | Módulo | Descripción | Prioridad | Criterio de Aceptación |
 | --- | --- | --- | --- | --- |
-| RF-001 | Destino | El sistema debe permitir al administrador registrar (nombre, lugar, precio, fechas) de los destinos. | Alta | Los datos ingresados sean verificados por el sistema y se ingresen correctamente. |
+| RF-001 | Destino | El sistema debe permitir al administrador registrar destinos con nombre, descripción y precio. | Alta | El destino registrado aparece en el listado. No se aceptan nombre ni descripción vacíos, ni un precio negativo o con letras. |
 | RF-002 | Destino | El sistema debe permitir al administrador modificar y/o eliminar un destino. | Alta | Confirmación de los cambios realizados y la correcta modificación y/o eliminación de un destino. |
 | RF-003 | Paquete Turístico | El sistema debe permitir al administrador crear, modificar y/o eliminar paquetes turísticos. | Alta | Sistema registre la creación, modificación y/o eliminación del paquete turístico. |
 | RF-004 | Paquete Turístico | El sistema debe permitir al administrador ingresar la cantidad de paquetes disponibles para la venta. | Alta | El sistema verifique que la cantidad sea positiva y la registre. |
@@ -19,7 +19,7 @@
 # Requerimientos No Funcionales
 | ID | Módulo | Descripción | Prioridad | Criterio de Aceptación |
 | --- | --- | --- | --- | --- |
-| RNF-001 | Seguridad | El sistema debe proteger las credenciales y los datos sensibles a través de encriptación. | Alta | Los datos ingresados no sean visibles ni manipulados. |
+| RNF-001 | Seguridad | Las credenciales no se escriben en el código ni se suben al repositorio: la clave del primer administrador se lee desde el archivo `.env`, que está en `.gitignore`. | Alta | En el código no hay contraseñas escritas y `git ls-files` no muestra el `.env`. |
 | RNF-002 | Seguridad | Las contraseñas se guardan con hash bcrypt | Alta | Al abrir la base de datos, no se pueden leer. |
 | RNF-003 | Seguridad | Todas las consultas son parametrizadas. | Alta | Los datos se ingresan a través de parámetros establecidos para prevenir inyecciones SQL. |
 | RNF-004 | Persistencia | Los datos se mantienen al cerrar el programa. | Alta | Los registros ingresados se guarden en la base de datos. |
