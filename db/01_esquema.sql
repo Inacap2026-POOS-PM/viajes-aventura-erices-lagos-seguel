@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS destino (
     usu_id          INTEGER       NOT NULL REFERENCES usuario(usu_id),
     des_nombre      VARCHAR(100)  NOT NULL,
     des_descripcion VARCHAR(1024) NOT NULL,
-    des_precio      DECIMAL(8,2)  NOT NULL CHECK (des_precio >= 0)
+    des_precio      DECIMAL(8,2)  NOT NULL CHECK (des_precio >= 0),
+    des_activo      INTEGER       NOT NULL DEFAULT 1  -- 0 = oculto (se puede recuperar)
 );
 
 CREATE TABLE IF NOT EXISTS paquete_viaje (
@@ -50,13 +51,23 @@ CREATE TABLE IF NOT EXISTS paquete_viaje (
     paq_fecha_inicio  DATETIME     NOT NULL,
     paq_fecha_termino DATETIME     NOT NULL,
     paq_cupos         INTEGER      NOT NULL CHECK (paq_cupos >= 0),
-    paq_precio        DECIMAL(8,2) NOT NULL CHECK (paq_precio >= 0)
+    paq_precio        DECIMAL(8,2) NOT NULL CHECK (paq_precio >= 0),
+    paq_activo        INTEGER      NOT NULL DEFAULT 1  -- 0 = oculto (se puede recuperar)
 );
 
 CREATE TABLE IF NOT EXISTS paquete_destino (
     des_id INTEGER NOT NULL REFERENCES destino(des_id),
     paq_id INTEGER NOT NULL REFERENCES paquete_viaje(paq_id),
     PRIMARY KEY (des_id, paq_id)
+);
+
+-- Extras opcionales de un paquete (RF-006 y RF-013). El cliente elige cuáles paga.
+CREATE TABLE IF NOT EXISTS costo_asociado (
+    cos_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+    paq_id     INTEGER      NOT NULL REFERENCES paquete_viaje(paq_id),
+    cos_nombre VARCHAR(100) NOT NULL,
+    cos_monto  DECIMAL(8,2) NOT NULL CHECK (cos_monto >= 0),
+    cos_activo INTEGER      NOT NULL DEFAULT 1  -- 0 = oculto (se puede recuperar)
 );
 
 CREATE TABLE IF NOT EXISTS reserva (

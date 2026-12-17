@@ -15,5 +15,5 @@ class PaqueteTuristico:
         nombres = ", ".join(destino.nombre for destino in self.destinos)
         return (
             f"[{self.id}] {self.nombre} ({self.fecha_inicio} a {self.fecha_termino}) | "
-            f"{nombres} | {self.cupos} cupo(s) | ${self.precio}"
+            f"{nombres} | {self.cupos} cupo(s) | ${self.precio} por persona"
         )

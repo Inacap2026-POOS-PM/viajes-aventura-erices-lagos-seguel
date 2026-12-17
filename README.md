@@ -75,21 +75,32 @@ python main.py
 
 | Opción | Administrador | Agente |
 | --- | --- | --- |
-| 1. Hacer una reserva | Sí | Sí |
-| 2. Registrar usuario | Sí | No |
-| 3. Ver historial de reservas | Sí | No |
-| 4. Ingresar destino | Sí | No |
-| 5. Ingresar paquete | Sí | No |
+| 1. Consultar paquetes y destinos | Sí | Sí |
+| 2. Registrar cliente | Sí | Sí |
+| 3. Hacer una reserva | Sí | Sí |
+| 4. Anular una reserva | Sí | Sí |
+| 5. Registrar una venta | Sí | Sí |
+| 6. Administrar destinos | Sí | No |
+| 7. Administrar paquetes | Sí | No |
+| 8. Administrar costos asociados | Sí | No |
+| 9. Ver historial de reservas | Sí | No |
+| 10. Registrar usuario | Sí | No |
 | 0. Salir | Sí | Sí |
 
-- **Ingresar destino:** pide nombre, descripción y precio (número entero, sin puntos).
-- **Ingresar paquete:** muestra los destinos, pide cuáles incluir (números separados por
-  coma), nombre, fechas en formato AAAA-MM-DD, cupos, valor y costos asociados.
-- **Hacer una reserva:** muestra los paquetes con cupos y pide el número del paquete,
-  el RUT del cliente y la cantidad de personas.
+Orden para probarlo desde cero: destino (6), paquete (7), costos (8, opcional),
+cliente (2), reserva (3) y venta (5).
 
-> **[PENDIENTE]** registro de clientes: todavía no hay una opción para ingresar
-> clientes, así que "Hacer una reserva" responde "No existe un cliente con ese RUT".
+- **Datos incorrectos:** se avisa el error en seguida y se pide el mismo dato de nuevo.
+  Con `cancelar` se vuelve al menú sin guardar.
+- **Destinos, paquetes y costos:** se pueden ver, ingresar, modificar, eliminar y
+  recuperar. Eliminar solo los oculta, por eso es reversible.
+- **Precio del paquete:** es por persona. Se sugiere la suma de los precios de sus
+  destinos, y el administrador puede aceptarla o escribir otro valor.
+- **Costos asociados:** son extras opcionales de un paquete, por persona. El cliente
+  elige cuáles quiere al momento de la venta.
+- **Reserva:** solo muestra paquetes activos, con cupos y que no han empezado. Puede estar
+  `confirmada`, `anulada` (los cupos vuelven al paquete) o `vendida`.
+- **Venta:** se hace sobre una reserva confirmada, calcula el total y muestra el recibo.
 
 ## Cómo correr las pruebas
 
@@ -97,14 +108,17 @@ python main.py
 python -m unittest -v
 ```
 
-Deben pasar 10 pruebas: 5 de inicio de sesión (`tests/test_login.py`) y 5 de reservas
-(`tests/test_reservas.py`). Las pruebas crean su propia base temporal y no tocan `agencia.db`.
+Deben pasar 22 pruebas: 5 de inicio de sesión (`tests/test_login.py`), 5 de reservas
+(`tests/test_reservas.py`) y 12 de clientes, destinos, paquetes, costos, anulaciones y
+ventas (`tests/test_agencia.py`). Usan su propia base temporal y no tocan `agencia.db`.
 
 ## Estructura de carpetas
 
 ```
 viajes-aventura-erices-lagos-seguel/
-├── main.py                 Menú de consola: inicio de sesión y opciones según el rol.
+├── main.py                 Inicio de sesión y menú principal según el rol.
+├── pantallas.py            Una función por cada opción del menú.
+├── entrada.py              Pide datos por consola y los valida (texto, número, fecha...).
 ├── requirements.txt        Librerías que hay que instalar.
 ├── .env.example            Variables de configuración (sin valores).
 ├── db/
@@ -115,23 +129,27 @@ viajes-aventura-erices-lagos-seguel/
 │   ├── persona.py          Persona: clase base abstracta de clientes y agentes.
 │   ├── destino.py          Destino: nombre, descripción y precio.
 │   ├── paquete.py          PaqueteTuristico: fechas, cupos, precio y sus destinos.
-│   └── cliente.py          [PENDIENTE]
+│   ├── cliente.py          Cliente: hereda de Persona y valida RUT, correo y teléfono.
+│   ├── costo.py            CostoAsociado: extra opcional de un paquete.
+│   └── venta.py            Venta y DetalleVenta: total y recibo.
 ├── infraestructura/        Lo que guarda y busca en la base de datos.
 │   ├── conexion.py         Abre la base SQLite y crea las tablas.
 │   ├── claves.py           Crea y revisa los hash bcrypt de las contraseñas.
 │   ├── usuario_repositorio.py   Crear usuarios e iniciar sesión.
-│   ├── reserva_repositorio.py   Reservas con control de cupos e historial.
-│   ├── destino_repositorio.py   Crear, listar, modificar y eliminar destinos.
-│   ├── paquete_repositorio.py   Crear, listar, modificar y eliminar paquetes con sus destinos.
-│   ├── cliente_repositorio.py   [PENDIENTE]
-│   └── persona_repositorio.py   [PENDIENTE]
+│   ├── reserva_repositorio.py   Reservas con control de cupos, anulación e historial.
+│   ├── destino_repositorio.py   Crear, listar, modificar, ocultar y recuperar destinos.
+│   ├── paquete_repositorio.py   Lo mismo para los paquetes y sus destinos.
+│   ├── costo_repositorio.py     Lo mismo para los costos asociados.
+│   ├── cliente_repositorio.py   Registrar clientes y buscarlos por RUT.
+│   └── venta_repositorio.py     Registrar ventas con su detalle.
 ├── tests/                  Pruebas automáticas.
 ├── docs/                   Documentación del proyecto (ver más abajo).
 └── .vscode/settings.json   Hace que la terminal de VS Code lea el archivo .env.
 ```
 
-Cómo se conectan: `main.py` usa los **repositorios** de `infraestructura/`, que leen y
-guardan en la base de datos y devuelven objetos de `dominio/`.
+Cómo se conectan: `main.py` muestra el menú y llama a `pantallas.py`, que pide los datos con
+`entrada.py` y usa los **repositorios** de `infraestructura/`. Estos leen y guardan en la base
+de datos y devuelven objetos de `dominio/`.
 
 ## Seguridad
 
@@ -151,9 +169,13 @@ guardan en la base de datos y devuelven objetos de `dominio/`.
   reserva de un cliente o paquete que no existe.
 - **Cupos sin sobreventa:** la reserva revisa y descuenta los cupos en un solo paso,
   dentro de una transacción. Si algo falla, los cupos vuelven.
+- **Ventas completas o nada:** la venta, su detalle y el cambio de estado de la reserva se
+  guardan juntos. Una reserva no se puede vender dos veces.
+- **Validación de clientes:** se revisa el dígito verificador del RUT, el correo y el
+  teléfono, y no se aceptan RUT repetidos.
 - **Validaciones de destinos y paquetes:** no se aceptan nombres vacíos, precios ni
   cupos negativos, fechas inexistentes, una fecha de término anterior a la de inicio,
-  ni un paquete sin destinos. Un destino que está en un paquete no se puede eliminar.
+  ni un paquete sin destinos. Un destino que está en un paquete activo no se puede eliminar.
 - **Secretos fuera del repositorio:** el `.env` y los archivos `.db` están en `.gitignore`.
 
 ## Documentación
@@ -197,4 +219,5 @@ El plan de trabajo, con responsables, fechas y estado de cada tarea, está en la
 - Pruebas automáticas (`tests/`).
 - README para la entrega y corrección de `dominio/persona.py` (con permiso de Francisco).
 
-**[PENDIENTE]** Registro de clientes (lo necesita la reserva).
+**[COMPLETAR]** Quién hizo clientes, ventas, costos asociados, anulación de reservas y la
+opción de modificar, eliminar y recuperar.

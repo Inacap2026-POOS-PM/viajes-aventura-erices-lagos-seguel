@@ -1,6 +1,6 @@
 """Reservas con control de cupos (tablas reserva y paquete_viaje).
 Todas las consultas usan parámetros (?)."""
-from datetime import datetime
+from datetime import date, datetime
 
 from dominio.reserva import Reserva
 
@@ -17,15 +17,16 @@ class ReservaRepositorio:
         # Los dos pasos van en el mismo "with": si algo falla, SQLite deshace
         # tanto el descuento de cupos como la reserva (rollback).
         with self.conexion:
-            # Revisa y descuenta en un solo paso: si no alcanzan los cupos,
-            # no cambia ninguna fila (rowcount == 0).
+            # Revisa y descuenta en un solo paso: si no alcanzan los cupos, el paquete
+            # está oculto o ya empezó, no cambia ninguna fila (rowcount == 0).
             cursor = self.conexion.execute(
                 "UPDATE paquete_viaje SET paq_cupos = paq_cupos - ? "
-                "WHERE paq_id = ? AND paq_cupos >= ?",
-                (cantidad_personas, paquete_id, cantidad_personas),
+                "WHERE paq_id = ? AND paq_cupos >= ? "
+                "AND paq_activo = 1 AND paq_fecha_inicio >= ?",
+                (cantidad_personas, paquete_id, cantidad_personas, date.today().isoformat()),
             )
             if cursor.rowcount == 0:
-                raise ValueError("No quedan cupos suficientes para este paquete.")
+                raise ValueError("El paquete no está disponible o no quedan cupos suficientes.")
             cursor = self.conexion.execute(
                 "INSERT INTO reserva (usu_id, cli_id, paq_id, res_fecha_reserva, "
                 "res_estado, res_cantidad_personas) VALUES (?, ?, ?, ?, 'confirmada', ?)",
@@ -33,10 +34,31 @@ class ReservaRepositorio:
             )
         return cursor.lastrowid
 
+    def anular(self, reserva_id):
+        """Anula una reserva confirmada y devuelve sus cupos al paquete."""
+        with self.conexion:
+            cursor = self.conexion.execute(
+                "UPDATE reserva SET res_estado = 'anulada' "
+                "WHERE res_id = ? AND res_estado = 'confirmada'",
+                (reserva_id,),
+            )
+            if cursor.rowcount == 0:
+                raise ValueError("Solo se puede anular una reserva confirmada.")
+            self.conexion.execute(
+                "UPDATE paquete_viaje SET paq_cupos = paq_cupos + "
+                "(SELECT res_cantidad_personas FROM reserva WHERE res_id = ?) "
+                "WHERE paq_id = (SELECT paq_id FROM reserva WHERE res_id = ?)",
+                (reserva_id, reserva_id),
+            )
+
     def historial(self):
         filas = self.conexion.execute(
-            "SELECT r.res_id, r.res_fecha_reserva, r.res_estado, r.res_cantidad_personas, "
-            "c.cli_nombre || ' ' || c.cli_apellido AS cliente, p.paq_nombre AS paquete "
+            "SELECT r.res_id, r.paq_id, r.res_fecha_reserva, r.res_estado, "
+            "r.res_cantidad_personas, "
+            "c.cli_nombre || ' ' || c.cli_apellido AS cliente, p.paq_nombre AS paquete, "
+            "(SELECT SUM(d.det_total) FROM venta v "
+            " JOIN detalle_venta d ON d.ven_id = v.ven_id "
+            " WHERE v.res_id = r.res_id) AS total "
             "FROM reserva r "
             "JOIN cliente c ON c.cli_id = r.cli_id "
             "JOIN paquete_viaje p ON p.paq_id = r.paq_id "
@@ -44,17 +66,11 @@ class ReservaRepositorio:
         ).fetchall()
         return [
             Reserva(f["cliente"], f["paquete"], f["res_fecha_reserva"],
-                    f["res_cantidad_personas"], f["res_estado"], id=f["res_id"])
+                    f["res_cantidad_personas"], f["res_estado"], id=f["res_id"],
+                    paquete_id=f["paq_id"], total_vendido=f["total"])
             for f in filas
         ]
 
-    def buscar_cliente_por_rut(self, rut):
-        return self.conexion.execute(
-            "SELECT * FROM cliente WHERE cli_rut = ?", (rut.strip(),)
-        ).fetchone()
-
-    def paquetes_con_cupos(self):
-        return self.conexion.execute(
-            "SELECT paq_id, paq_nombre, paq_fecha_inicio, paq_fecha_termino, paq_cupos "
-            "FROM paquete_viaje WHERE paq_cupos > 0 ORDER BY paq_nombre"
-        ).fetchall()
+    def confirmadas(self):
+        """Reservas que todavía se pueden vender o anular."""
+        return [reserva for reserva in self.historial() if reserva.estado == "confirmada"]

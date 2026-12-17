@@ -3,6 +3,7 @@ import os
 import secrets
 import tempfile
 import unittest
+from datetime import date, timedelta
 
 from infraestructura.conexion import conectar, crear_tablas
 from infraestructura.reserva_repositorio import ReservaRepositorio
@@ -28,7 +29,8 @@ class PruebaReservas(unittest.TestCase):
             self.conexion.execute(
                 "INSERT INTO paquete_viaje (usu_id, paq_nombre, paq_fecha_inicio, "
                 "paq_fecha_termino, paq_cupos, paq_precio) VALUES (?, ?, ?, ?, ?, ?)",
-                (self.agente.id, "Sur de Chile", "2027-01-10", "2027-01-17", 3, 450000),
+                (self.agente.id, "Sur de Chile", str(date.today() + timedelta(days=30)),
+                 str(date.today() + timedelta(days=37)), 3, 450000),
             )
         self.reservas = ReservaRepositorio(self.conexion)
 

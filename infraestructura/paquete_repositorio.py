@@ -1,7 +1,7 @@
 """Guardar y buscar paquetes (tablas paquete_viaje y paquete_destino).
 Todas las consultas usan parámetros (?)."""
 import sqlite3
-from datetime import datetime
+from datetime import date, datetime
 
 from dominio.destino import Destino
 from dominio.paquete import PaqueteTuristico
@@ -54,11 +54,18 @@ class PaqueteRepositorio:
             raise ValueError("Alguno de los destinos no existe.")
         return self.buscar_por_id(paquete_id)
 
-    def listar(self):
+    def listar(self, activos=True):
+        """Con activos=False devuelve los paquetes ocultos."""
         filas = self.conexion.execute(
-            "SELECT * FROM paquete_viaje ORDER BY paq_nombre"
+            "SELECT * FROM paquete_viaje WHERE paq_activo = ? ORDER BY paq_nombre",
+            (int(activos),),
         ).fetchall()
         return [self._a_paquete(fila) for fila in filas]
+
+    def disponibles(self):
+        """Paquetes que se pueden reservar: activos, con cupos y que no han empezado."""
+        hoy = date.today().isoformat()
+        return [p for p in self.listar() if p.cupos > 0 and p.fecha_inicio >= hoy]
 
     def buscar_por_id(self, paquete_id):
         """Devuelve el PaqueteTuristico, o None si no existe."""
@@ -90,18 +97,25 @@ class PaqueteRepositorio:
         except sqlite3.IntegrityError:
             raise ValueError("Alguno de los destinos no existe.")
 
-    def eliminar(self, paquete_id):
-        try:
-            with self.conexion:
-                # Primero la tabla intermedia, porque apunta al paquete.
-                self.conexion.execute(
-                    "DELETE FROM paquete_destino WHERE paq_id = ?", (paquete_id,)
-                )
-                cursor = self.conexion.execute(
-                    "DELETE FROM paquete_viaje WHERE paq_id = ?", (paquete_id,)
-                )
-        except sqlite3.IntegrityError:
-            raise ValueError("No se puede eliminar: el paquete tiene reservas.")
+    def ocultar(self, paquete_id):
+        """Eliminación reversible: sus reservas y ventas se conservan."""
+        self._cambiar_activo(paquete_id, 0)
+
+    def recuperar(self, paquete_id):
+        oculto = self.conexion.execute(
+            "SELECT 1 FROM paquete_destino pd JOIN destino d ON d.des_id = pd.des_id "
+            "WHERE pd.paq_id = ? AND d.des_activo = 0",
+            (paquete_id,),
+        ).fetchone()
+        if oculto:
+            raise ValueError("Primero debes recuperar los destinos de ese paquete.")
+        self._cambiar_activo(paquete_id, 1)
+
+    def _cambiar_activo(self, paquete_id, activo):
+        with self.conexion:
+            cursor = self.conexion.execute(
+                "UPDATE paquete_viaje SET paq_activo = ? WHERE paq_id = ?", (activo, paquete_id)
+            )
         if cursor.rowcount == 0:
             raise ValueError("No existe ese paquete.")
 

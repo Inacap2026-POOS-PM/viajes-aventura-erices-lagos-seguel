@@ -1,6 +1,4 @@
 """Guardar y buscar destinos (tabla destino). Todas las consultas usan parámetros (?)."""
-import sqlite3
-
 from dominio.destino import Destino
 
 
@@ -32,9 +30,10 @@ class DestinoRepositorio:
             )
         return Destino(nombre, descripcion, precio, id=cursor.lastrowid)
 
-    def listar(self):
+    def listar(self, activos=True):
+        """Con activos=False devuelve los destinos ocultos."""
         filas = self.conexion.execute(
-            "SELECT * FROM destino ORDER BY des_nombre"
+            "SELECT * FROM destino WHERE des_activo = ? ORDER BY des_nombre", (int(activos),)
         ).fetchall()
         return [_a_destino(fila) for fila in filas]
 
@@ -57,14 +56,25 @@ class DestinoRepositorio:
         if cursor.rowcount == 0:
             raise ValueError("No existe ese destino.")
 
-    def eliminar(self, destino_id):
-        try:
-            with self.conexion:
-                cursor = self.conexion.execute(
-                    "DELETE FROM destino WHERE des_id = ?", (destino_id,)
-                )
-        except sqlite3.IntegrityError:
-            # La llave foránea impide borrar un destino que está en un paquete.
-            raise ValueError("No se puede eliminar: el destino está en un paquete.")
+    def ocultar(self, destino_id):
+        """Eliminación reversible: el destino sigue en la base, pero no se puede usar."""
+        en_uso = self.conexion.execute(
+            "SELECT 1 FROM paquete_destino pd "
+            "JOIN paquete_viaje p ON p.paq_id = pd.paq_id "
+            "WHERE pd.des_id = ? AND p.paq_activo = 1",
+            (destino_id,),
+        ).fetchone()
+        if en_uso:
+            raise ValueError("No se puede eliminar: el destino está en un paquete activo.")
+        self._cambiar_activo(destino_id, 0)
+
+    def recuperar(self, destino_id):
+        self._cambiar_activo(destino_id, 1)
+
+    def _cambiar_activo(self, destino_id, activo):
+        with self.conexion:
+            cursor = self.conexion.execute(
+                "UPDATE destino SET des_activo = ? WHERE des_id = ?", (activo, destino_id)
+            )
         if cursor.rowcount == 0:
             raise ValueError("No existe ese destino.")
