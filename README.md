@@ -78,10 +78,18 @@ python main.py
 | 1. Hacer una reserva | Sí | Sí |
 | 2. Registrar usuario | Sí | No |
 | 3. Ver historial de reservas | Sí | No |
+| 4. Ingresar destino | Sí | No |
+| 5. Ingresar paquete | Sí | No |
 | 0. Salir | Sí | Sí |
 
-> Mientras no estén los módulos de destinos y paquetes, "Hacer una reserva" muestra
-> "No hay paquetes con cupos disponibles". **[PENDIENTE]** pasos 10 y 11.
+- **Ingresar destino:** pide nombre, descripción y precio (número entero, sin puntos).
+- **Ingresar paquete:** muestra los destinos, pide cuáles incluir (números separados por
+  coma), nombre, fechas en formato AAAA-MM-DD, cupos, valor y costos asociados.
+- **Hacer una reserva:** muestra los paquetes con cupos y pide el número del paquete,
+  el RUT del cliente y la cantidad de personas.
+
+> **[PENDIENTE]** registro de clientes: todavía no hay una opción para ingresar
+> clientes, así que "Hacer una reserva" responde "No existe un cliente con ese RUT".
 
 ## Cómo correr las pruebas
 
@@ -105,20 +113,21 @@ viajes-aventura-erices-lagos-seguel/
 │   ├── usuario.py          Usuario: nombre de usuario y rol.
 │   ├── reserva.py          Reserva: fecha, estado, cantidad de personas, cliente y paquete.
 │   ├── persona.py          Persona: clase base abstracta de clientes y agentes.
-│   ├── cliente.py          [PENDIENTE]
-│   ├── destino.py          [PENDIENTE] paso 10
-│   └── paquete.py          [PENDIENTE] paso 11
+│   ├── destino.py          Destino: nombre, descripción y precio.
+│   ├── paquete.py          PaqueteTuristico: fechas, cupos, precio y sus destinos.
+│   └── cliente.py          [PENDIENTE]
 ├── infraestructura/        Lo que guarda y busca en la base de datos.
 │   ├── conexion.py         Abre la base SQLite y crea las tablas.
 │   ├── claves.py           Crea y revisa los hash bcrypt de las contraseñas.
 │   ├── usuario_repositorio.py   Crear usuarios e iniciar sesión.
 │   ├── reserva_repositorio.py   Reservas con control de cupos e historial.
+│   ├── destino_repositorio.py   Crear, listar, modificar y eliminar destinos.
+│   ├── paquete_repositorio.py   Crear, listar, modificar y eliminar paquetes con sus destinos.
 │   ├── cliente_repositorio.py   [PENDIENTE]
-│   ├── destino_repositorio.py   [PENDIENTE] paso 10
-│   ├── paquete_repositorio.py   [PENDIENTE] paso 11
 │   └── persona_repositorio.py   [PENDIENTE]
 ├── tests/                  Pruebas automáticas.
-└── docs/                   Documentación del proyecto (ver más abajo).
+├── docs/                   Documentación del proyecto (ver más abajo).
+└── .vscode/settings.json   Hace que la terminal de VS Code lea el archivo .env.
 ```
 
 Cómo se conectan: `main.py` usa los **repositorios** de `infraestructura/`, que leen y
@@ -142,6 +151,9 @@ guardan en la base de datos y devuelven objetos de `dominio/`.
   reserva de un cliente o paquete que no existe.
 - **Cupos sin sobreventa:** la reserva revisa y descuenta los cupos en un solo paso,
   dentro de una transacción. Si algo falla, los cupos vuelven.
+- **Validaciones de destinos y paquetes:** no se aceptan nombres vacíos, precios ni
+  cupos negativos, fechas inexistentes, una fecha de término anterior a la de inicio,
+  ni un paquete sin destinos. Un destino que está en un paquete no se puede eliminar.
 - **Secretos fuera del repositorio:** el `.env` y los archivos `.db` están en `.gitignore`.
 
 ## Documentación
@@ -154,11 +166,12 @@ guardan en la base de datos y devuelven objetos de `dominio/`.
 | [04 BPMN](docs/04_bpmn.md) | Proceso de negocio |
 | [05 Clases](docs/05_clases.md) | Diagrama de clases |
 | [06 Modelo relacional](docs/06_modelo.md) | Tablas, columnas y relaciones |
-| 07 Carta Gantt | **[PENDIENTE]** paso 7 (`docs/07_carta_gantt.md`) |
+| [07 Carta Gantt](docs/07_carta_gantt.md) | Tareas, responsables y fechas hasta la entrega |
 
 ## Plan de sprints
 
-Esta tabla se reemplazará por la carta Gantt en `docs/07_carta_gantt.md`.
+El plan de trabajo, con responsables, fechas y estado de cada tarea, está en la
+[carta Gantt](docs/07_carta_gantt.md).
 
 ## Qué hizo cada integrante (según los commits)
 
@@ -167,11 +180,14 @@ Esta tabla se reemplazará por la carta Gantt en `docs/07_carta_gantt.md`.
 - Requerimientos funcionales y no funcionales (`docs/01_requerimientos.md`).
 - Casos de uso y backlog (`docs/02_casos_de_uso.md`, `docs/03_backlog.md`).
 - Diagrama de clases (`docs/05_clases.md`) y modelo relacional (`docs/06_modelo.md`).
+- Carta Gantt (`docs/07_carta_gantt.md`).
 - Primera versión de `dominio/persona.py` y `.env.example`.
 
 **Gino Erices** (cuenta `ginosonido99`)
 - Diagrama de casos de uso.
 - Diagrama BPMN (`docs/04_bpmn.md`).
+- Gestión de destinos y paquetes turísticos (pasos 10 y 11): `destino.py`, `paquete.py`,
+  `destino_repositorio.py`, `paquete_repositorio.py` y las opciones 4 y 5 de `main.py`.
 - Ajustes al `.gitignore` y a la ruta de la imagen del diagrama de clases.
 
 **Diego Seguel**
@@ -179,5 +195,6 @@ Esta tabla se reemplazará por la carta Gantt en `docs/07_carta_gantt.md`.
 - Reservas con control de cupos (paso 12): `reserva.py` y `reserva_repositorio.py`.
 - Base de datos según el modelo relacional: `db/01_esquema.sql`, `infraestructura/conexion.py` y `requirements.txt`.
 - Pruebas automáticas (`tests/`).
+- README para la entrega y corrección de `dominio/persona.py` (con permiso de Francisco).
 
-**[PENDIENTE]** Destinos (paso 10) y paquetes turísticos (paso 11).
+**[PENDIENTE]** Registro de clientes (lo necesita la reserva).
