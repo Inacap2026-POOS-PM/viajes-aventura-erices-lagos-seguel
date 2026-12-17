@@ -158,12 +158,7 @@ guardan en la base de datos y devuelven objetos de `dominio/`.
 
 ## Plan de sprints
 
-**[PENDIENTE]** paso 7: esta tabla se reemplazará por la carta Gantt en `docs/07_carta_gantt.md`.
-
-| Sprint | Duración | Objetivo | Responsable |
-| --- | --- | --- | --- |
-| 1 | 1 Semana | (1) Definir Clases y Métodos, (2) Definir RF y RNF, (3) Asignar Roles, (4) Definir backlog, (5) Definir motor de base de datos, (6) Definir librerías, (7) Realizar diagramas, (8) Definir Seguridad a utilizar | Francisco: 1, 2, 3. Gino: 1, 5, 6. Diego: 4, 7, 8. |
-| 2 | 1 Semana | (1) Programar seguridad DB, (2) Programar Backend, (3) Programar Frontend, (4) Ingresar datos en DB | |
+Esta tabla se reemplazará por la carta Gantt en `docs/07_carta_gantt.md`.
 
 ## Qué hizo cada integrante (según los commits)
 
