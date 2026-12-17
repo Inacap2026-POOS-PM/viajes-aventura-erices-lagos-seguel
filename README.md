@@ -104,7 +104,7 @@ viajes-aventura-erices-lagos-seguel/
 ├── dominio/                Clases del negocio (no saben nada de la base de datos).
 │   ├── usuario.py          Usuario: nombre de usuario y rol.
 │   ├── reserva.py          Reserva: fecha, estado, cantidad de personas, cliente y paquete.
-│   ├── persona.py          Persona (en desarrollo).
+│   ├── persona.py          Persona: clase base abstracta de clientes y agentes.
 │   ├── cliente.py          [PENDIENTE]
 │   ├── destino.py          [PENDIENTE] paso 10
 │   └── paquete.py          [PENDIENTE] paso 11
