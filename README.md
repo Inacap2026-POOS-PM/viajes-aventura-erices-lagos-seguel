@@ -34,11 +34,17 @@ existen y tener un historial de las reservas.
 
 ## Instalación paso a paso
 
-1. Clonar el repositorio y entrar a la carpeta:
+1. Clonar **esta rama** (`-b interfaz-grafica`) y entrar a la carpeta:
    ```
-   git clone https://github.com/Inacap2026-POOS-PM/viajes-aventura-erices-lagos-seguel.git
+   git clone -b interfaz-grafica https://github.com/Inacap2026-POOS-PM/viajes-aventura-erices-lagos-seguel.git
    cd viajes-aventura-erices-lagos-seguel
    ```
+   > Sin `-b interfaz-grafica` se descarga `main`, que no trae la interfaz gráfica. Si ya
+   > está clonado, basta con `git fetch` y `git switch interfaz-grafica`. Para comprobar en
+   > qué rama estás: `git branch` (la rama actual aparece con `*`).
+   >
+   > Sin git: en GitHub, elegir la rama `interfaz-grafica` en el botón de ramas → botón verde
+   > **Code** → **Download ZIP**.
 2. Instalar las librerías:
    ```
    pip install -r requirements.txt
