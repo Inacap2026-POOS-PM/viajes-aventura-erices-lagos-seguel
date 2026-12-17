@@ -14,7 +14,7 @@ class PruebaLogin(unittest.TestCase):
         self.usuarios = UsuarioRepositorio(self.conexion)
         # Clave generada al azar: no queda ninguna contraseña escrita en el código.
         self.clave = secrets.token_urlsafe(12)
-        self.usuarios.crear("Ana Pérez", "ana", self.clave, "agente")
+        self.usuarios.crear("ana", self.clave, "agente")
 
     def tearDown(self):
         self.conexion.close()
@@ -29,7 +29,7 @@ class PruebaLogin(unittest.TestCase):
         self.assertIsNone(self.usuarios.autenticar("ana", "otra-clave-cualquiera"))
 
     def test_la_clave_no_se_puede_leer_en_la_bd(self):
-        fila = self.conexion.execute("SELECT password_hash FROM usuario").fetchone()
+        fila = self.conexion.execute("SELECT usu_contrasena FROM usuario").fetchone()
         self.assertNotIn(self.clave, fila[0])
         self.assertTrue(fila[0].startswith("$2"))  # formato bcrypt
 
@@ -38,11 +38,11 @@ class PruebaLogin(unittest.TestCase):
 
     def test_validaciones(self):
         with self.assertRaises(ValueError):
-            self.usuarios.crear("Ana", "ana", secrets.token_urlsafe(12), "agente")  # repetido
+            self.usuarios.crear("ana", secrets.token_urlsafe(12), "agente")  # repetido
         with self.assertRaises(ValueError):
-            self.usuarios.crear("Luis", "luis", "corta", "agente")
+            self.usuarios.crear("luis", "corta", "agente")
         with self.assertRaises(ValueError):
-            self.usuarios.crear("Luis", "luis", secrets.token_urlsafe(12), "jefe")
+            self.usuarios.crear("luis", secrets.token_urlsafe(12), "jefe")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Guardar y buscar usuarios. Todas las consultas usan parámetros (?)."""
+"""Guardar y buscar usuarios (tabla usuario). Todas las consultas usan parámetros (?)."""
 import secrets
 
 from dominio.usuario import Usuario
@@ -12,47 +12,48 @@ LARGO_MINIMO_CLAVE = 8
 _HASH_FALSO = crear_hash(secrets.token_urlsafe(16))
 
 
+def _a_usuario(fila):
+    return Usuario(fila["usu_usuario"], fila["usu_rol"], id=fila["usu_id"], agente_id=fila["adv_id"])
+
+
 class UsuarioRepositorio:
     def __init__(self, conexion):
         self.conexion = conexion
 
-    def crear(self, nombre, usuario, clave, rol, correo=None):
-        nombre, usuario = nombre.strip(), usuario.strip()
-        if not nombre or not usuario:
-            raise ValueError("El nombre y el usuario son obligatorios.")
+    def crear(self, nombre_usuario, clave, rol, agente_id=None):
+        nombre_usuario = nombre_usuario.strip()
+        if not nombre_usuario:
+            raise ValueError("El nombre de usuario es obligatorio.")
         if rol not in ROLES_VALIDOS:
             raise ValueError("El rol debe ser administrador o agente.")
         if len(clave) < LARGO_MINIMO_CLAVE:
             raise ValueError(
                 f"La contraseña debe tener al menos {LARGO_MINIMO_CLAVE} caracteres."
             )
-        if self.buscar_por_usuario(usuario) is not None:
+        if self.buscar_por_usuario(nombre_usuario) is not None:
             raise ValueError("Ese nombre de usuario ya existe.")
 
         with self.conexion:
             cursor = self.conexion.execute(
-                "INSERT INTO usuario (nombre, usuario, correo, password_hash, rol) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (nombre, usuario, correo, crear_hash(clave), rol),
+                "INSERT INTO usuario (adv_id, usu_usuario, usu_contrasena, usu_rol) "
+                "VALUES (?, ?, ?, ?)",
+                (agente_id, nombre_usuario, crear_hash(clave), rol),
             )
-        return Usuario(nombre, correo, usuario, rol, id=cursor.lastrowid)
+        return Usuario(nombre_usuario, rol, id=cursor.lastrowid, agente_id=agente_id)
 
-    def buscar_por_usuario(self, usuario):
-        fila = self.conexion.execute(
-            "SELECT * FROM usuario WHERE usuario = ?", (usuario,)
+    def buscar_por_usuario(self, nombre_usuario):
+        return self.conexion.execute(
+            "SELECT * FROM usuario WHERE usu_usuario = ?", (nombre_usuario,)
         ).fetchone()
-        return fila
 
     def hay_usuarios(self):
         fila = self.conexion.execute("SELECT COUNT(*) FROM usuario").fetchone()
         return fila[0] > 0
 
-    def autenticar(self, usuario, clave):
+    def autenticar(self, nombre_usuario, clave):
         """Devuelve el Usuario si los datos son correctos, o None si no."""
-        fila = self.buscar_por_usuario(usuario.strip())
-        hash_a_comparar = fila["password_hash"] if fila else _HASH_FALSO
+        fila = self.buscar_por_usuario(nombre_usuario.strip())
+        hash_a_comparar = fila["usu_contrasena"] if fila else _HASH_FALSO
         if clave_correcta(clave, hash_a_comparar) and fila is not None:
-            return Usuario(
-                fila["nombre"], fila["correo"], fila["usuario"], fila["rol"], id=fila["id"]
-            )
+            return _a_usuario(fila)
         return None

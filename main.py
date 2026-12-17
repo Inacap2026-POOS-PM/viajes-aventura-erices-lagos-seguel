@@ -16,7 +16,6 @@ def crear_primer_administrador(usuarios):
     """Si no hay usuarios, crea el primer administrador con los datos del .env."""
     if usuarios.hay_usuarios():
         return
-    nombre = os.getenv("ADMIN_NOMBRE", "Administrador")
     usuario = os.getenv("ADMIN_USUARIO")
     clave = os.getenv("ADMIN_CLAVE")
     if not usuario or not clave:
@@ -24,7 +23,7 @@ def crear_primer_administrador(usuarios):
             "No hay usuarios todavía. Completa ADMIN_USUARIO y ADMIN_CLAVE en el .env "
             "(copia .env.example) y vuelve a ejecutar."
         )
-    usuarios.crear(nombre, usuario, clave, "administrador")
+    usuarios.crear(usuario, clave, "administrador")
     print(f"Se creó el primer administrador: {usuario}")
 
 
@@ -43,28 +42,29 @@ def iniciar_sesion(usuarios):
 
 
 def registrar_usuario(usuarios):
-    nombre = input("Nombre: ")
     usuario = input("Nombre de usuario: ")
-    correo = input("Correo (opcional): ").strip() or None
     rol = input("Rol (administrador/agente): ").strip().lower()
     clave = getpass("Contraseña: ")
     if getpass("Repite la contraseña: ") != clave:
         print("Las contraseñas no coinciden.")
         return
     try:
-        nuevo = usuarios.crear(nombre, usuario, clave, rol, correo)
+        nuevo = usuarios.crear(usuario, clave, rol)
         print(f"Usuario creado: {nuevo.describir()}")
     except ValueError as error:
         print(error)
 
 
-def hacer_reserva(reservas):
+def hacer_reserva(usuario, reservas):
     paquetes = reservas.paquetes_con_cupos()
     if not paquetes:
         print("No hay paquetes con cupos disponibles.")
         return
     for p in paquetes:
-        print(f"[{p['id']}] {p['nombre']} ({p['fecha_inicio']} a {p['fecha_fin']}), cupos: {p['cupos']}")
+        print(
+            f"[{p['paq_id']}] {p['paq_nombre']} "
+            f"({p['paq_fecha_inicio']} a {p['paq_fecha_termino']}), cupos: {p['paq_cupos']}"
+        )
     texto = input("Número del paquete: ").strip()
     if not texto.isdigit():
         print("Debes ingresar un número.")
@@ -73,8 +73,12 @@ def hacer_reserva(reservas):
     if cliente is None:
         print("No existe un cliente con ese RUT.")
         return
+    personas = input("Cantidad de personas: ").strip()
+    if not personas.isdigit() or int(personas) < 1:
+        print("La cantidad de personas debe ser un número mayor que 0.")
+        return
     try:
-        reservas.crear(cliente["id"], int(texto))
+        reservas.crear(usuario.id, cliente["cli_id"], int(texto), int(personas))
         print("Reserva guardada.")
     except ValueError as error:
         print(error)
@@ -89,7 +93,7 @@ def ver_historial(reservas):
 
 
 def menu(usuario, usuarios, reservas):
-    opciones = {"1": ("Hacer una reserva", lambda: hacer_reserva(reservas))}
+    opciones = {"1": ("Hacer una reserva", lambda: hacer_reserva(usuario, reservas))}
     if usuario.es_administrador():
         opciones["2"] = ("Registrar usuario", lambda: registrar_usuario(usuarios))
         opciones["3"] = ("Ver historial de reservas", lambda: ver_historial(reservas))
