@@ -1,5 +1,10 @@
 """Guardar y buscar destinos (tabla destino). Todas las consultas usan parámetros (?)."""
+import sqlite3
+
 from dominio.destino import Destino
+from dominio.validaciones import (
+    LARGO_DESCRIPCION, mismo_nombre, validar_entero, validar_texto,
+)
 
 
 def _a_destino(fila):
@@ -7,27 +12,44 @@ def _a_destino(fila):
                    id=fila["des_id"])
 
 
-def _validar(nombre, descripcion, precio):
-    if not nombre or not descripcion:
-        raise ValueError("El nombre y la descripción son obligatorios.")
-    if precio < 0:
-        raise ValueError("El precio no puede ser negativo.")
-
-
 class DestinoRepositorio:
     def __init__(self, conexion):
         self.conexion = conexion
 
+    def revisar_nombre(self, texto, actual=None):
+        """Devuelve el nombre limpio, o ValueError si está mal o ya existe otro igual
+        ("Chiloé" y "chiloe" cuentan como iguales). actual es el destino que se modifica:
+        si no se le cambia el nombre, no se revisa (por si ya había repetidos antes)."""
+        nombre = validar_texto(texto, "el nombre")
+        if actual is not None and mismo_nombre(nombre, actual.nombre):
+            return nombre
+        filas = self.conexion.execute("SELECT des_nombre, des_activo FROM destino").fetchall()
+        for fila in filas:
+            if mismo_nombre(nombre, fila["des_nombre"]):
+                if fila["des_activo"]:
+                    raise ValueError("Ya existe un destino con ese nombre.")
+                raise ValueError("Ya existe un destino eliminado con ese nombre: "
+                                 "recupéralo en vez de crearlo de nuevo.")
+        return nombre
+
+    def _validar(self, nombre, descripcion, precio, actual=None):
+        nombre = self.revisar_nombre(nombre, actual)
+        descripcion = validar_texto(descripcion, "la descripción", LARGO_DESCRIPCION)
+        validar_entero(precio, "El precio")
+        return nombre, descripcion
+
     def crear(self, usuario_id, nombre, descripcion, precio):
         """usuario_id es el administrador que registra el destino."""
-        nombre, descripcion = nombre.strip(), descripcion.strip()
-        _validar(nombre, descripcion, precio)
-        with self.conexion:
-            cursor = self.conexion.execute(
-                "INSERT INTO destino (usu_id, des_nombre, des_descripcion, des_precio) "
-                "VALUES (?, ?, ?, ?)",
-                (usuario_id, nombre, descripcion, precio),
-            )
+        nombre, descripcion = self._validar(nombre, descripcion, precio)
+        try:
+            with self.conexion:
+                cursor = self.conexion.execute(
+                    "INSERT INTO destino (usu_id, des_nombre, des_descripcion, des_precio) "
+                    "VALUES (?, ?, ?, ?)",
+                    (usuario_id, nombre, descripcion, precio),
+                )
+        except sqlite3.IntegrityError:
+            raise ValueError("El usuario que registra el destino no existe.")
         return Destino(nombre, descripcion, precio, id=cursor.lastrowid)
 
     def listar(self, activos=True):
@@ -45,16 +67,16 @@ class DestinoRepositorio:
         return _a_destino(fila) if fila else None
 
     def modificar(self, destino_id, nombre, descripcion, precio):
-        nombre, descripcion = nombre.strip(), descripcion.strip()
-        _validar(nombre, descripcion, precio)
+        actual = self.buscar_por_id(destino_id)
+        if actual is None:
+            raise ValueError("No existe ese destino.")
+        nombre, descripcion = self._validar(nombre, descripcion, precio, actual)
         with self.conexion:
-            cursor = self.conexion.execute(
+            self.conexion.execute(
                 "UPDATE destino SET des_nombre = ?, des_descripcion = ?, des_precio = ? "
                 "WHERE des_id = ?",
                 (nombre, descripcion, precio, destino_id),
             )
-        if cursor.rowcount == 0:
-            raise ValueError("No existe ese destino.")
 
     def ocultar(self, destino_id):
         """Eliminación reversible: el destino sigue en la base, pero no se puede usar."""

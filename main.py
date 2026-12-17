@@ -30,7 +30,11 @@ def crear_primer_administrador(usuarios):
             "No hay usuarios todavía. Completa ADMIN_USUARIO y ADMIN_CLAVE en el .env "
             "(copia .env.example) y vuelve a ejecutar."
         )
-    usuarios.crear(usuario, clave, "administrador")
+    try:
+        usuarios.crear(usuario, clave, "administrador")
+    except ValueError as error:
+        raise SystemExit(f"ADMIN_USUARIO o ADMIN_CLAVE del .env no sirven: {error} "
+                         "Corrígelos y vuelve a ejecutar.")
     print(f"Se creó el primer administrador: {usuario}")
 
 
@@ -93,4 +97,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        # Ctrl+C o Ctrl+Z: se cierra sin mostrar un error técnico. La base se cierra en main().
+        print("\nPrograma cerrado.")

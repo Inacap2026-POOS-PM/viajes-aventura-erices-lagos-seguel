@@ -1,5 +1,20 @@
 # Viajes Aventura
 
+> [!IMPORTANT]
+> **¿Buscas la versión con interfaz gráfica (ventanas)? Está en la rama
+> [`interfaz-grafica`](https://github.com/Inacap2026-POOS-PM/viajes-aventura-erices-lagos-seguel/tree/interfaz-grafica).**
+>
+> Esta rama (`main`) tiene la aplicación de consola (`python main.py`). La rama
+> `interfaz-grafica` tiene **todo lo de `main` más** las ventanas (`python interfaz.py`),
+> con las mismas clases, la misma base de datos y las mismas validaciones.
+> Se separó para no mezclar la interfaz con la versión de consola mientras se probaba.
+>
+> Para descargarla:
+> - **En GitHub:** botón de ramas (arriba a la izquierda, dice `main`) → `interfaz-grafica`
+>   → botón verde **Code** → **Download ZIP**.
+> - **Con git:** `git clone -b interfaz-grafica https://github.com/Inacap2026-POOS-PM/viajes-aventura-erices-lagos-seguel.git`
+>   (o, si ya está clonado: `git fetch` y `git switch interfaz-grafica`).
+
 Aplicación de consola para una agencia de viajes. Se centra en la gestión de paquetes
 turísticos, el registro y seguimiento de reservas, y la gestión del sistema.
 
@@ -36,31 +51,64 @@ existen y tener un historial de las reservas.
    ```
    pip install -r requirements.txt
    ```
-3. Crear el archivo `.env` a partir del ejemplo:
+   > Si Windows responde que `pip` *no se reconoce como un comando*, usa
+   > `py -m pip install -r requirements.txt` (o `python -m pip install -r requirements.txt`).
+3. Crear el archivo `.env` a partir del ejemplo (en la terminal, dentro de la carpeta del
+   proyecto; `copy` funciona en CMD y en PowerShell):
    ```
    copy .env.example .env        (Windows)
    cp .env.example .env          (Mac o Linux)
    ```
-4. Completar el `.env` como se explica en la sección siguiente.
+4. Completar el `.env` como se explica en la sección siguiente y **guardar el archivo**.
 
 ## Configuración del `.env`
 
 El `.env` guarda datos privados y **no se sube al repositorio** (está en `.gitignore`).
 
+> [!TIP]
+> **El `.env` no hay que "activarlo".** El programa lo lee solo cada vez que se ejecuta
+> `python main.py` (o `python interfaz.py`), gracias a la librería `python-dotenv`. Basta con que:
+> 1. **Se llame exactamente `.env`**, sin nada después. Si se crea con el Bloc de notas,
+>    Windows suele guardarlo como `.env.txt` (y esconde el `.txt`) y el programa **no lo
+>    encuentra**. Por eso es mejor crearlo con el comando `copy` del paso 3 y editarlo en
+>    VS Code. Para revisarlo, en la terminal: `dir /a` (CMD) o `Get-ChildItem -Force`
+>    (PowerShell) debe mostrar `.env`, no `.env.txt`.
+> 2. **Esté en la carpeta principal del proyecto**, junto a `main.py` (no dentro de `docs/`
+>    ni de otra carpeta).
+> 3. **Esté guardado** (en VS Code, un punto en la pestaña significa que falta guardar).
+>
+> No hay que confundirlo con un *entorno virtual* (`venv`), que sí se activa. Este proyecto
+> **no necesita** entorno virtual. Si alguien usa uno, debe activarlo antes del paso 2 y cada
+> vez que abra una terminal nueva: `.venv\Scripts\activate` (Windows) o
+> `source .venv/bin/activate` (Mac o Linux). Si PowerShell dice que la ejecución de scripts
+> está deshabilitada, antes de activarlo se escribe
+> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` (solo vale para esa terminal).
+
 | Variable | ¿Obligatoria? | Para qué sirve |
 | --- | --- | --- |
-| `ADMIN_USUARIO` | Sí, la primera vez | Nombre de usuario del primer administrador. |
-| `ADMIN_CLAVE` | Sí, la primera vez | Contraseña del primer administrador (mínimo 8 caracteres). |
+| `ADMIN_USUARIO` | Sí, la primera vez | Nombre de usuario del primer administrador (3 a 50 caracteres, sin espacios ni tildes). |
+| `ADMIN_CLAVE` | Sí, la primera vez | Contraseña del primer administrador (mínimo 8 caracteres, con letras y números). |
 | `DB_MOTOR`, `DB_NOMBRE`, `SUPABASE_URL`, `SUPABASE_KEY` | No | Para una base de datos remota. Hoy el programa usa SQLite local y no las lee. |
 
-Ejemplo (sin valores reales):
+Cómo se llenan: después del `=`, sin comillas y sin espacios. Por ejemplo, el usuario
+`admin` se escribe `ADMIN_USUARIO=admin`. La clave se escribe igual, y debe tener letras y
+números (cada uno elige la suya; no se escribe en ningún otro lado):
 ```
-ADMIN_USUARIO=
+ADMIN_USUARIO=admin
 ADMIN_CLAVE=
 ```
 
 `ADMIN_USUARIO` y `ADMIN_CLAVE` solo se usan la primera vez que se ejecuta el programa,
 cuando todavía no hay usuarios. Ninguna contraseña queda escrita en el código.
+
+**Problemas comunes:**
+
+| Mensaje o situación | Qué pasa | Solución |
+| --- | --- | --- |
+| *"No hay usuarios todavía. Completa ADMIN_USUARIO y ADMIN_CLAVE en el .env"* | El programa no encontró el `.env` o está vacío. | Revisa los 3 puntos del recuadro de arriba (nombre exacto, carpeta y guardado). |
+| *"ADMIN_USUARIO o ADMIN_CLAVE del .env no sirven: ..."* | Los datos no cumplen las reglas (el mensaje dice cuál). | Corrige ese dato en el `.env`, guarda y vuelve a ejecutar. |
+| Cambié el `.env` y no pasa nada | El `.env` solo se usa cuando la base está vacía; si `agencia.db` ya tiene usuarios, se ignora. | Entra con el usuario que ya existe. Para partir de cero, borra `agencia.db` (**se pierden todos los datos guardados**) y ejecuta de nuevo. |
+| *"Usuario o contraseña incorrectos."* con los datos del `.env` | La base se creó antes con otros datos. | Igual que el caso anterior. |
 
 ## Cómo ejecutar
 
@@ -94,7 +142,7 @@ cliente (2), reserva (3) y venta (5).
   Con `cancelar` se vuelve al menú sin guardar.
 - **Destinos, paquetes y costos:** se pueden ver, ingresar, modificar, eliminar y
   recuperar. Eliminar solo los oculta, por eso es reversible.
-- **Precio del paquete:** es por persona. Se sugiere la suma de los precios de sus
+- **Precio del paquete:** es por persona y de al menos $1. Se sugiere la suma de los precios de sus
   destinos, y el administrador puede aceptarla o escribir otro valor.
 - **Costos asociados:** son extras opcionales de un paquete, por persona. El cliente
   elige cuáles quiere al momento de la venta.
@@ -108,9 +156,10 @@ cliente (2), reserva (3) y venta (5).
 python -m unittest -v
 ```
 
-Deben pasar 26 pruebas: 5 de inicio de sesión (`tests/test_login.py`), 5 de reservas
+Deben pasar 44 pruebas: 7 de inicio de sesión (`tests/test_login.py`), 5 de reservas
 (`tests/test_reservas.py`), 12 de clientes, destinos, paquetes, costos, anulaciones y
-ventas (`tests/test_agencia.py`) y 4 de las clases del diagrama (`tests/test_clases.py`).
+ventas (`tests/test_agencia.py`), 4 de las clases del diagrama (`tests/test_clases.py`) y
+16 de validación de datos (`tests/test_validaciones.py`).
 Usan su propia base temporal y no tocan `agencia.db`.
 
 ## Estructura de carpetas
@@ -132,6 +181,7 @@ viajes-aventura-erices-lagos-seguel/
 │   ├── paquete.py          PaqueteTuristico: fechas, cupos, precio, sus destinos y calcular_costo().
 │   ├── agente.py           AgenteDeViaje: hereda de Persona (la gestión de agentes no se programó).
 │   ├── cliente.py          Cliente: hereda de Persona y valida RUT, correo y teléfono.
+│   ├── validaciones.py     Reglas de textos y números (largos, caracteres, nombres repetidos).
 │   ├── costo.py            CostoAsociado: extra opcional de un paquete.
 │   └── venta.py            Venta y DetalleVenta: total y recibo.
 ├── infraestructura/        Lo que guarda y busca en la base de datos.
@@ -164,7 +214,11 @@ de datos y devuelven objetos de `dominio/`.
   puede averiguar qué usuarios existen. Cuando el usuario no existe, igual se compara
   contra un hash falso, para que el programa tarde lo mismo.
 - **Límite de intentos:** 3 intentos por ejecución.
-- **Contraseña mínima:** 8 caracteres.
+- **Largo de la contraseña:** mínimo 8 caracteres, con letras y números, y máximo 72 bytes
+  (el límite de bcrypt; una letra con tilde o ñ ocupa 2). Una clave más larga en el login
+  da el mismo mensaje de error de siempre, sin cerrar el programa.
+- **Cierre ordenado:** con Ctrl+C o Ctrl+Z el programa muestra "Programa cerrado." en vez
+  de un error técnico, y un `ADMIN_CLAVE` inválido en el `.env` muestra qué corregir.
 - **Consultas con `?`:** todas las consultas SQL usan parámetros, lo que evita la
   inyección SQL. Hay una prueba de eso.
 - **Llaves foráneas activadas** (`PRAGMA foreign_keys = ON`): no se puede guardar una
@@ -174,10 +228,20 @@ de datos y devuelven objetos de `dominio/`.
 - **Ventas completas o nada:** la venta, su detalle y el cambio de estado de la reserva se
   guardan juntos. Una reserva no se puede vender dos veces.
 - **Validación de clientes:** se revisa el dígito verificador del RUT, el correo y el
-  teléfono, y no se aceptan RUT repetidos.
-- **Validaciones de destinos y paquetes:** no se aceptan nombres vacíos, precios ni
-  cupos negativos, fechas inexistentes, una fecha de término anterior a la de inicio,
-  ni un paquete sin destinos. Un destino que está en un paquete activo no se puede eliminar.
+  teléfono, y no se aceptan RUT repetidos. El RUT se guarda sin ceros adelante
+  (`01234567-4` y `1234567-4` son el mismo cliente) y el nombre y el apellido solo
+  aceptan letras, espacios, guion y apóstrofo (no "123" ni "!!!").
+- **Validaciones de destinos y paquetes:** no se aceptan nombres vacíos ni repetidos
+  (`Chiloé` y `chiloe` son el mismo destino), precios ni cupos negativos, un paquete a $0,
+  fechas inexistentes, un paquete que empieza en el pasado, una fecha de término anterior
+  a la de inicio, ni un paquete sin destinos o con destinos eliminados. Un destino que
+  está en un paquete activo no se puede eliminar.
+- **Validación de usuarios:** el nombre de usuario no lleva espacios ni tildes y no se
+  repite aunque cambien las mayúsculas (si existe `admin`, no se puede crear `ADMIN`).
+- **Textos limpios ("nunca confiar en el usuario"):** no se aceptan caracteres invisibles
+  y cada texto respeta el largo máximo del modelo de datos. Todas estas reglas están en
+  `dominio/` y en los repositorios, así que valen igual para la consola y para la ventana.
+  Se revisan al crear o modificar: los datos guardados antes se siguen leyendo igual.
 - **Secretos fuera del repositorio:** el `.env` y los archivos `.db` están en `.gitignore`.
 
 ## Documentación
@@ -223,7 +287,7 @@ El plan de trabajo, con responsables, fechas y estado de cada tarea, está en la
 - Inicio de sesión con bcrypt (paso 9): `claves.py`, `usuario.py`, `usuario_repositorio.py` y `main.py`.
 - Reservas con control de cupos (paso 12): `reserva.py` y `reserva_repositorio.py`.
 - Base de datos según el modelo relacional: `db/01_esquema.sql`, `infraestructura/conexion.py` y `requirements.txt`.
-- Pruebas automáticas (`tests/`).
+- Pruebas automáticas (`tests/`), incluida la revisión de validaciones (`dominio/validaciones.py`).
 - README para la entrega y corrección de `dominio/persona.py` (con permiso de Francisco).
 - `calcular_costo()` de los paquetes y la clase `AgenteDeViaje` del diagrama.
 - Con acuerdo del grupo, corrección final de documentos: RNF de arquitectura, usabilidad y

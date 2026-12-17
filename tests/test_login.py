@@ -13,7 +13,7 @@ class PruebaLogin(unittest.TestCase):
         crear_tablas(self.conexion)
         self.usuarios = UsuarioRepositorio(self.conexion)
         # Clave generada al azar: no queda ninguna contraseña escrita en el código.
-        self.clave = secrets.token_urlsafe(12)
+        self.clave = secrets.token_urlsafe(12) + "a1"
         self.usuarios.crear("ana", self.clave, "agente")
 
     def tearDown(self):
@@ -38,11 +38,20 @@ class PruebaLogin(unittest.TestCase):
 
     def test_validaciones(self):
         with self.assertRaises(ValueError):
-            self.usuarios.crear("ana", secrets.token_urlsafe(12), "agente")  # repetido
+            self.usuarios.crear("ana", secrets.token_urlsafe(12) + "a1", "agente")  # repetido
         with self.assertRaises(ValueError):
             self.usuarios.crear("luis", "corta", "agente")
         with self.assertRaises(ValueError):
-            self.usuarios.crear("luis", secrets.token_urlsafe(12), "jefe")
+            self.usuarios.crear("luis", secrets.token_urlsafe(12) + "a1", "jefe")
+
+    def test_clave_muy_larga_no_cae_y_da_el_mismo_mensaje(self):
+        # bcrypt no acepta más de 72 bytes: antes esto cerraba el programa en el login.
+        self.assertIsNone(self.usuarios.autenticar("ana", "x" * 100))
+        self.assertIsNone(self.usuarios.autenticar("nadie", "x" * 100))
+
+    def test_no_se_crea_usuario_con_clave_muy_larga(self):
+        with self.assertRaises(ValueError):
+            self.usuarios.crear("luis", "ñ" * 40, "agente")  # 40 letras, pero 80 bytes
 
 
 if __name__ == "__main__":

@@ -9,9 +9,9 @@ Los commits no indican cuándo hubo ayuda de IA. Esta bitácora es donde lo decl
 
 | Integrante | Herramienta | Para qué |
 | --- | --- | --- |
-| Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos. |
-| Gino Erices | [completar] | [completar] |
-| Francisco Lagos | Claude (web) | Revisión diagrama de clases, modelo relacional |
+| Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos, revisión de validaciones. |
+| Gino Erices | Claude | Mejoras |
+| Francisco Lagos | [completar] | [completar] |
 
 ---
 
@@ -56,7 +56,14 @@ inexistente.
 | Corregir RNF-001, que hablaba de "encriptación". | Explicó que bcrypt no encripta, sino que genera un hash, y propuso que RNF-001 tratara de no dejar claves en el código ni en el repo. | **Aceptado.** | El criterio anterior no se podía comprobar. |
 | Corregir criterios vagos (RF-001, RF-007, RF-008, RF-010 y RF-011). | Criterios concretos, basados en lo que el programa hace y en las pruebas. | **Aceptado.** | La issue #1 pide criterios que se puedan comprobar. |
 | Separar los RF que tienen varias acciones (RF-002, RF-003, RF-005 y RF-006). | Advirtió que cambiaría la numeración y rompería la trazabilidad y el backlog. | **Descartado.** | El profe ya había dado por lista la issue #1. |
+| Hacer pruebas de seguridad e intentar que el programa se caiga. | Probó inyección SQL, textos y números extremos, fechas imposibles, 10 reservas al mismo tiempo por el último cupo y el tiempo del login. Encontró 3 caídas: una clave de más de 72 bytes en el login (límite de bcrypt), un `ADMIN_CLAVE` inválido en el `.env`, y Ctrl+C o Ctrl+Z. | **Aceptado:** se corrigieron las 3, con 2 pruebas nuevas (28 en total). | La de la clave larga dejaba a cualquiera cerrar el programa desde el login, sin tener cuenta. |
 | Nota sobre el diagrama de clases. | Una tabla con cada clase y su archivo, por qué `Usuario` no hereda de `Persona`, y dónde quedó cada método del diagrama. | **Aceptado.** | El diagrama (imagen de Francisco) no muestra `CostoAsociado` ni dice dónde están los métodos. |
+
+### 17/12: revisión de validaciones
+
+| Qué pedí | Qué respondió la IA | Decisión | Por qué |
+| --- | --- | --- | --- |
+| Revisar las validaciones de todo el código. | Encontró 9 datos sin sentido que se aceptaban; el más grave: **el mismo cliente se podía registrar dos veces con un cero adelante en el RUT**. También nombres como "123", usuarios `admin` y `ADMIN`, claves `12345678` y destinos repetidos. | **Aceptado**, con la condición de no romper los datos existentes: las reglas se revisan solo al crear o modificar. 16 pruebas nuevas, incluidas pruebas con datos antiguos. | Las reglas quedaron en el dominio y los repositorios, así protegen la consola y la ventana a la vez. |
 
 ### Lo que aprendí revisando a la IA
 - **La IA no conoce las decisiones del grupo.** Su borrador seguía las issues del profe,
@@ -74,20 +81,29 @@ inexistente.
 
 | Fecha | Qué pedí | Qué respondió la IA | Decisión (aceptado / modificado / descartado) | Por qué |
 | --- | --- | --- | --- | --- |
+| 17/12 | Arreglar `ingresar_destino`, `ingresar_paquete` y `menu`. | Corrigió la lista que se sobrescribía, los precios que se unían como texto y las variables usadas antes de existir. Guardaba los datos en listas. | **Modificado:** las listas se reemplazaron después por repositorios. | Las listas se borraban al cerrar el programa, y RNF-004 pide que los datos se mantengan. |
+| 17/12 | Resolver el `TypeError` de `menu()`. | Explicó que faltaba pasar `destinos` y `paquetes` en la llamada. | **Aceptado.** | La función pedía 5 datos y se le pasaban 3. |
+| 17/12 | Cómo completar los repositorios de destino y paquete. | Escribió `destino.py`, `paquete.py`, sus dos repositorios y los cambios de `main.py`. | **Aceptado.** | Seguía el estilo de los repositorios del grupo y guardaba en la base de datos. |
+| 17/12 | Resolver el `ImportError` de `DestinoRepositorio`. | Encontró que cuatro archivos seguían vacíos y guardó el código en ellos. | **Aceptado.** | El código estaba bien, pero no había quedado guardado en el disco. |
+| 17/12 | Que los errores aparezcan en seguida y se pida el dato de nuevo. | Validación dato por dato y la opción `cancelar`. | **Aceptado.** | Antes los errores aparecían al final y había que empezar de nuevo. |
+| 17/12 | Su opinión sobre qué le faltaba o sobraba al código, sin modificarlo. | Una lista por prioridad: clientes, ventas, modificar y eliminar, costos asociados, opciones del agente, paquetes vencidos y pruebas. | **Aceptado.** | Sin clientes registrados no se podía hacer ninguna reserva. |
+| 17/12 | Programar todo lo de esa lista. | Clientes, ventas con recibo, costos asociados, anulación de reservas, eliminación reversible, `entrada.py`, `pantallas.py` y 12 pruebas nuevas. También cambió tablas y eliminó `persona_repositorio.py`, que estaba vacío. | **Aceptado.** | Cubría requerimientos y casos de uso pendientes. Pasaron las 22 pruebas. |
+| 17/12 | Resolver el `git pull` y el `git push` rechazados. | Revisó que solo chocaba el README y propuso `git pull --no-rebase --no-edit -X ours`. | **Aceptado.** | El README nuevo ya incluía lo que explicaba el cambio de Diego. |
+
+### Lo que aprendí revisando a la IA
+- Siempre hay que revisar lo que hace la IA, aun que funcione de manera correcta, tal vez hace lo que uno le pide pero el proceso no es como uno lo quiere.
+- Pude hacer todas la pruebas y buscar mejoras para el proyecto.
+- Hay que pedirle especificamente que modificar, de que manera, con que complejidad, hasta donde llegar y que no hacer.
+- Sin duda una herramienta increible. Lol
+
+---
+
+
+## Francisco Lagos
+
+| Fecha | Qué pedí | Qué respondió la IA | Decisión (aceptado / modificado / descartado) | Por qué |
+| --- | --- | --- | --- | --- |
 | [completar] | | | | |
 
 ### Lo que aprendí revisando a la IA
 - [completar]
-
----
-
-## Francisco Lagos
-
-### 16/12
-| Qué pedí | Qué respondió la IA | Decisión (aceptado / modificado / descartado) | Por qué |
-| --- | --- | --- | --- | --- |
-| Comparativas entre el modelo de caso de usos y modelo relacional | Entrega inconsistencias de los atributos | **Aceptado** | Al revisar a detalle las clases y tablas creadas en conjunto con los atributos, faltaban atributos por lo que se completa para cumplir con la consistencia del proyecto. |
-
-### Lo que aprendí revisando a la IA
-- Registrar errores al momento de escribir los distintos modelos y su comprensión.
-- 

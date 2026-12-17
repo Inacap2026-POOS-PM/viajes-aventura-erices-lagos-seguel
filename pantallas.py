@@ -4,12 +4,38 @@ from datetime import date
 
 from dominio.cliente import validar_correo, validar_rut, validar_telefono
 from dominio.paquete import PaqueteTuristico
+from dominio.validaciones import LARGO_DESCRIPCION, validar_nombre_persona, validar_texto
 from entrada import (
     avisar_cancelar, confirmar, ejecutar_menu, elegir, elegir_varios, pedir_clave_nueva,
-    pedir_entero, pedir_fecha, pedir_opcion, pedir_texto, pedir_validado,
+    pedir_entero, pedir_fecha, pedir_opcion, pedir_validado,
 )
 from infraestructura.usuario_repositorio import ROLES_VALIDOS
 from infraestructura.venta_repositorio import METODOS_PAGO
+
+
+# Validadores de textos: revisan cada dato apenas se escribe, no al final.
+def _nombre(texto):
+    return validar_nombre_persona(texto, "el nombre")
+
+
+def _apellido(texto):
+    return validar_nombre_persona(texto, "el apellido")
+
+
+def _descripcion(texto):
+    return validar_texto(texto, "la descripción", LARGO_DESCRIPCION)
+
+
+def _observaciones(texto):
+    return validar_texto(texto, "las observaciones", LARGO_DESCRIPCION, obligatorio=False)
+
+
+def _nombre_paquete(texto):
+    return validar_texto(texto, "el nombre del paquete")
+
+
+def _nombre_costo(texto):
+    return validar_texto(texto, "el nombre del costo")
 
 
 def mostrar(objetos, mensaje_vacio):
@@ -23,11 +49,8 @@ def mostrar(objetos, mensaje_vacio):
 
 def registrar_usuario(usuarios):
     avisar_cancelar()
-    while True:
-        usuario = pedir_texto("Nombre de usuario: ")
-        if usuarios.buscar_por_usuario(usuario) is None:
-            break
-        print("Ese nombre de usuario ya existe.")
+    usuario = pedir_validado("Nombre de usuario (sin espacios ni tildes): ",
+                             usuarios.validar_nombre_nuevo)
     rol = pedir_opcion("Rol (administrador/agente): ", ROLES_VALIDOS)
     nuevo = usuarios.crear(usuario, pedir_clave_nueva(), rol)
     print(f"Usuario creado: {nuevo.describir()}")
@@ -42,11 +65,11 @@ def registrar_cliente(clientes):
         print("Ya existe un cliente con ese RUT.")
     cliente = clientes.crear(
         rut,
-        pedir_texto("Nombre: "),
-        pedir_texto("Apellido: "),
+        pedir_validado("Nombre: ", _nombre),
+        pedir_validado("Apellido: ", _apellido),
         pedir_validado("Correo: ", validar_correo),
         pedir_validado("Teléfono: ", validar_telefono),
-        pedir_texto("Observaciones (Enter si no hay): ", opcional=True),
+        pedir_validado("Observaciones (Enter si no hay): ", _observaciones, opcional=True),
     )
     print(f"Cliente registrado: {cliente.describir()}")
 
@@ -148,8 +171,8 @@ def ingresar_destino(usuario, destinos):
     avisar_cancelar()
     destino = destinos.crear(
         usuario.id,
-        pedir_texto("Nombre del destino: "),
-        pedir_texto("Descripción: "),
+        pedir_validado("Nombre del destino: ", destinos.revisar_nombre),
+        pedir_validado("Descripción: ", _descripcion),
         pedir_entero("Precio por persona: "),
     )
     print(f"Destino guardado: {destino}")
@@ -163,8 +186,9 @@ def modificar_destino(destinos):
     avisar_cancelar()
     destino = elegir("Número del destino: ", activos)
     print("Presiona Enter para dejar un dato como está.")
-    nombre = pedir_texto("Nombre: ", destino.nombre)
-    descripcion = pedir_texto("Descripción: ", destino.descripcion)
+    nombre = pedir_validado("Nombre: ", lambda texto: destinos.revisar_nombre(texto, destino),
+                            actual=destino.nombre)
+    descripcion = pedir_validado("Descripción: ", _descripcion, actual=destino.descripcion)
     precio = pedir_entero("Precio por persona: ", actual=destino.precio)
     confirmar("¿Guardar los cambios?")
     destinos.modificar(destino.id, nombre, descripcion, precio)
@@ -190,13 +214,13 @@ def ingresar_paquete(usuario, paquetes, destinos):
         return
     avisar_cancelar()
     elegidos = elegir_varios("Números de los destinos, separados por coma: ", activos)
-    nombre = pedir_texto("Nombre del paquete: ")
+    nombre = pedir_validado("Nombre del paquete: ", _nombre_paquete)
     inicio = pedir_fecha("Fecha de inicio (AAAA-MM-DD): ", desde=date.today().isoformat())
     termino = pedir_fecha("Fecha de término (AAAA-MM-DD): ", desde=inicio)
     cupos = pedir_entero("Cupos disponibles: ", minimo=1)
     suma = PaqueteTuristico(nombre, inicio, termino, cupos, 0, elegidos).calcular_costo()
     print(f"Suma de los destinos: ${suma}. Es el precio sugerido; Enter lo acepta.")
-    precio = pedir_entero("Precio por persona: ", actual=suma)
+    precio = pedir_entero("Precio por persona: ", minimo=1, actual=suma)
     paquete = paquetes.crear(usuario.id, nombre, inicio, termino, cupos, precio,
                              [destino.id for destino in elegidos])
     print(f"Paquete guardado: {paquete}")
@@ -214,7 +238,7 @@ def modificar_paquete(paquetes, destinos):
         "Números de los destinos, separados por coma: ", destinos.listar(),
         actual=",".join(str(destino.id) for destino in paquete.destinos),
     )
-    nombre = pedir_texto("Nombre: ", paquete.nombre)
+    nombre = pedir_validado("Nombre: ", _nombre_paquete, actual=paquete.nombre)
     # Un paquete que ya empezó puede conservar su fecha de inicio.
     inicio = pedir_fecha("Fecha de inicio: ", actual=paquete.fecha_inicio,
                          desde=min(date.today().isoformat(), paquete.fecha_inicio))
@@ -222,7 +246,7 @@ def modificar_paquete(paquetes, destinos):
     cupos = pedir_entero("Cupos que quedan: ", actual=paquete.cupos)
     suma = PaqueteTuristico(nombre, inicio, termino, cupos, 0, elegidos).calcular_costo()
     print(f"Suma de los destinos: ${suma}")
-    precio = pedir_entero("Precio por persona: ", actual=paquete.precio)
+    precio = pedir_entero("Precio por persona: ", minimo=1, actual=paquete.precio)
     confirmar("¿Guardar los cambios?")
     paquetes.modificar(paquete.id, nombre, inicio, termino, cupos, precio,
                        [destino.id for destino in elegidos])
@@ -243,7 +267,7 @@ def menu_paquetes(usuario, paquetes, destinos):
 
 def ingresar_costo(costos, paquete):
     avisar_cancelar()
-    costo = costos.crear(paquete.id, pedir_texto("Nombre del costo: "),
+    costo = costos.crear(paquete.id, pedir_validado("Nombre del costo: ", _nombre_costo),
                          pedir_entero("Monto por persona: "))
     print(f"Costo guardado: {costo}")
 
@@ -256,7 +280,7 @@ def modificar_costo(costos, paquete):
     avisar_cancelar()
     costo = elegir("Número del costo: ", activos)
     print("Presiona Enter para dejar un dato como está.")
-    nombre = pedir_texto("Nombre: ", costo.nombre)
+    nombre = pedir_validado("Nombre: ", _nombre_costo, actual=costo.nombre)
     monto = pedir_entero("Monto por persona: ", actual=costo.monto)
     confirmar("¿Guardar los cambios?")
     costos.modificar(costo.id, nombre, monto)
