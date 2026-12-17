@@ -2,7 +2,9 @@
 from datetime import datetime
 from getpass import getpass
 
-from infraestructura.usuario_repositorio import LARGO_MINIMO_CLAVE
+from infraestructura.usuario_repositorio import (
+    LARGO_MAXIMO_CLAVE_BYTES, LARGO_MINIMO_CLAVE, clave_muy_larga,
+)
 
 PALABRA_CANCELAR = "cancelar"
 NUMERO_MAXIMO = 999_999_999
@@ -116,6 +118,9 @@ def pedir_clave_nueva():
         clave = getpass("Contraseña: ")
         if len(clave) < LARGO_MINIMO_CLAVE:
             print(f"La contraseña debe tener al menos {LARGO_MINIMO_CLAVE} caracteres.")
+        elif clave_muy_larga(clave):
+            print(f"La contraseña es demasiado larga: máximo {LARGO_MAXIMO_CLAVE_BYTES} "
+                  "caracteres sin tildes ni ñ.")
         elif getpass("Repite la contraseña: ") != clave:
             print("Las contraseñas no coinciden. Escríbelas de nuevo.")
         else:

@@ -56,6 +56,7 @@ inexistente.
 | Corregir RNF-001, que hablaba de "encriptación". | Explicó que bcrypt no encripta, sino que genera un hash, y propuso que RNF-001 tratara de no dejar claves en el código ni en el repo. | **Aceptado.** | El criterio anterior no se podía comprobar. |
 | Corregir criterios vagos (RF-001, RF-007, RF-008, RF-010 y RF-011). | Criterios concretos, basados en lo que el programa hace y en las pruebas. | **Aceptado.** | La issue #1 pide criterios que se puedan comprobar. |
 | Separar los RF que tienen varias acciones (RF-002, RF-003, RF-005 y RF-006). | Advirtió que cambiaría la numeración y rompería la trazabilidad y el backlog. | **Descartado.** | El profe ya había dado por lista la issue #1. |
+| Hacer pruebas de seguridad e intentar que el programa se caiga. | Probó inyección SQL, textos y números extremos, fechas imposibles, 10 reservas al mismo tiempo por el último cupo y el tiempo del login. Encontró 3 caídas: una clave de más de 72 bytes en el login (límite de bcrypt), un `ADMIN_CLAVE` inválido en el `.env`, y Ctrl+C o Ctrl+Z. | **Aceptado:** se corrigieron las 3, con 2 pruebas nuevas (28 en total). | La de la clave larga dejaba a cualquiera cerrar el programa desde el login, sin tener cuenta. |
 | Nota sobre el diagrama de clases. | Una tabla con cada clase y su archivo, por qué `Usuario` no hereda de `Persona`, y dónde quedó cada método del diagrama. | **Aceptado.** | El diagrama (imagen de Francisco) no muestra `CostoAsociado` ni dice dónde están los métodos. |
 
 ### Lo que aprendí revisando a la IA

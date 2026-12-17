@@ -44,6 +44,15 @@ class PruebaLogin(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.usuarios.crear("luis", secrets.token_urlsafe(12), "jefe")
 
+    def test_clave_muy_larga_no_cae_y_da_el_mismo_mensaje(self):
+        # bcrypt no acepta más de 72 bytes: antes esto cerraba el programa en el login.
+        self.assertIsNone(self.usuarios.autenticar("ana", "x" * 100))
+        self.assertIsNone(self.usuarios.autenticar("nadie", "x" * 100))
+
+    def test_no_se_crea_usuario_con_clave_muy_larga(self):
+        with self.assertRaises(ValueError):
+            self.usuarios.crear("luis", "ñ" * 40, "agente")  # 40 letras, pero 80 bytes
+
 
 if __name__ == "__main__":
     unittest.main()

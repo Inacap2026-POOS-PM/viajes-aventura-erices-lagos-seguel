@@ -108,7 +108,7 @@ cliente (2), reserva (3) y venta (5).
 python -m unittest -v
 ```
 
-Deben pasar 26 pruebas: 5 de inicio de sesión (`tests/test_login.py`), 5 de reservas
+Deben pasar 28 pruebas: 7 de inicio de sesión (`tests/test_login.py`), 5 de reservas
 (`tests/test_reservas.py`), 12 de clientes, destinos, paquetes, costos, anulaciones y
 ventas (`tests/test_agencia.py`) y 4 de las clases del diagrama (`tests/test_clases.py`).
 Usan su propia base temporal y no tocan `agencia.db`.
@@ -164,7 +164,11 @@ de datos y devuelven objetos de `dominio/`.
   puede averiguar qué usuarios existen. Cuando el usuario no existe, igual se compara
   contra un hash falso, para que el programa tarde lo mismo.
 - **Límite de intentos:** 3 intentos por ejecución.
-- **Contraseña mínima:** 8 caracteres.
+- **Largo de la contraseña:** mínimo 8 caracteres y máximo 72 bytes (el límite de bcrypt;
+  una letra con tilde o ñ ocupa 2). Una clave más larga en el login da el mismo mensaje
+  de error de siempre, sin cerrar el programa.
+- **Cierre ordenado:** con Ctrl+C o Ctrl+Z el programa muestra "Programa cerrado." en vez
+  de un error técnico, y un `ADMIN_CLAVE` inválido en el `.env` muestra qué corregir.
 - **Consultas con `?`:** todas las consultas SQL usan parámetros, lo que evita la
   inyección SQL. Hay una prueba de eso.
 - **Llaves foráneas activadas** (`PRAGMA foreign_keys = ON`): no se puede guardar una
