@@ -110,6 +110,18 @@ cuando todavía no hay usuarios. Ninguna contraseña queda escrita en el código
 
 ## Cómo ejecutar
 
+En esta rama el programa se puede usar de dos formas. Las dos usan la misma base de datos
+y los mismos usuarios, así que lo que se guarda en una se ve en la otra:
+
+| Versión | Comando |
+| --- | --- |
+| **Ventanas (interfaz gráfica)** | `python interfaz.py` (ver [Interfaz gráfica](#interfaz-gráfica-ventanas)) |
+| Consola (menú de texto) | `python main.py` |
+
+Lo que sigue explica la consola; la interfaz gráfica tiene las mismas opciones, en ventanas.
+
+### Consola
+
 ```
 python main.py
 ```
