@@ -11,6 +11,11 @@ class PaqueteTuristico:
         self.precio = precio
         self.destinos = destinos or []  # lista de objetos Destino
 
+    def calcular_costo(self):
+        """Costo base del paquete: la suma de los precios de sus destinos (issue #11).
+        Nadie lo escribe a mano; el administrador puede usarlo como precio por persona."""
+        return sum(destino.precio for destino in self.destinos)
+
     def __str__(self):
         nombres = ", ".join(destino.nombre for destino in self.destinos)
         return (

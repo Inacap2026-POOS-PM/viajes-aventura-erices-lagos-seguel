@@ -3,6 +3,7 @@ Piden los datos con entrada.py y los guardan usando los repositorios."""
 from datetime import date
 
 from dominio.cliente import validar_correo, validar_rut, validar_telefono
+from dominio.paquete import PaqueteTuristico
 from entrada import (
     avisar_cancelar, confirmar, ejecutar_menu, elegir, elegir_varios, pedir_clave_nueva,
     pedir_entero, pedir_fecha, pedir_opcion, pedir_texto, pedir_validado,
@@ -193,8 +194,8 @@ def ingresar_paquete(usuario, paquetes, destinos):
     inicio = pedir_fecha("Fecha de inicio (AAAA-MM-DD): ", desde=date.today().isoformat())
     termino = pedir_fecha("Fecha de término (AAAA-MM-DD): ", desde=inicio)
     cupos = pedir_entero("Cupos disponibles: ", minimo=1)
-    suma = sum(destino.precio for destino in elegidos)
-    print("El precio sugerido es la suma de los destinos. Enter lo acepta.")
+    suma = PaqueteTuristico(nombre, inicio, termino, cupos, 0, elegidos).calcular_costo()
+    print(f"Suma de los destinos: ${suma}. Es el precio sugerido; Enter lo acepta.")
     precio = pedir_entero("Precio por persona: ", actual=suma)
     paquete = paquetes.crear(usuario.id, nombre, inicio, termino, cupos, precio,
                              [destino.id for destino in elegidos])
@@ -219,7 +220,8 @@ def modificar_paquete(paquetes, destinos):
                          desde=min(date.today().isoformat(), paquete.fecha_inicio))
     termino = pedir_fecha("Fecha de término: ", desde=inicio, actual=paquete.fecha_termino)
     cupos = pedir_entero("Cupos que quedan: ", actual=paquete.cupos)
-    print(f"Suma de los destinos: ${sum(destino.precio for destino in elegidos)}")
+    suma = PaqueteTuristico(nombre, inicio, termino, cupos, 0, elegidos).calcular_costo()
+    print(f"Suma de los destinos: ${suma}")
     precio = pedir_entero("Precio por persona: ", actual=paquete.precio)
     confirmar("¿Guardar los cambios?")
     paquetes.modificar(paquete.id, nombre, inicio, termino, cupos, precio,
