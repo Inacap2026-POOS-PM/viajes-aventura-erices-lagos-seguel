@@ -87,9 +87,13 @@ python main.py
   coma), nombre, fechas en formato AAAA-MM-DD, cupos, valor y costos asociados.
 - **Hacer una reserva:** muestra los paquetes con cupos y pide el número del paquete,
   el RUT del cliente y la cantidad de personas.
+- **Cancelar:** dentro de una opción del menú se puede escribir `cancelar` en cualquier
+  dato (menos en las contraseñas) para volver al menú sin guardar nada. Si un dato está
+  mal, el programa lo vuelve a pedir.
 
 > **[PENDIENTE]** registro de clientes: todavía no hay una opción para ingresar
-> clientes, así que "Hacer una reserva" responde "No existe un cliente con ese RUT".
+> clientes, así que "Hacer una reserva" responde "No existe un cliente con ese RUT" y
+> vuelve a pedirlo. Para salir, escribe `cancelar`.
 
 ## Cómo correr las pruebas
 
