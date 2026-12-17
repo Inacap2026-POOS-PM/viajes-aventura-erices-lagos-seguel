@@ -10,7 +10,7 @@ Los commits no indican cuándo hubo ayuda de IA. Esta bitácora es donde lo decl
 | Integrante | Herramienta | Para qué |
 | --- | --- | --- |
 | Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos. |
-| Gino Erices | [completar] | [completar] |
+| Gino Erices | Claude | Mejoras |
 | Francisco Lagos | [completar] | [completar] |
 
 ---
@@ -75,12 +75,23 @@ inexistente.
 
 | Fecha | Qué pedí | Qué respondió la IA | Decisión (aceptado / modificado / descartado) | Por qué |
 | --- | --- | --- | --- | --- |
-| [completar] | | | | |
+| 17/12 | Arreglar `ingresar_destino`, `ingresar_paquete` y `menu`. | Corrigió la lista que se sobrescribía, los precios que se unían como texto y las variables usadas antes de existir. Guardaba los datos en listas. | **Modificado:** las listas se reemplazaron después por repositorios. | Las listas se borraban al cerrar el programa, y RNF-004 pide que los datos se mantengan. |
+| 17/12 | Resolver el `TypeError` de `menu()`. | Explicó que faltaba pasar `destinos` y `paquetes` en la llamada. | **Aceptado.** | La función pedía 5 datos y se le pasaban 3. |
+| 17/12 | Cómo completar los repositorios de destino y paquete. | Escribió `destino.py`, `paquete.py`, sus dos repositorios y los cambios de `main.py`. | **Aceptado.** | Seguía el estilo de los repositorios del grupo y guardaba en la base de datos. |
+| 17/12 | Resolver el `ImportError` de `DestinoRepositorio`. | Encontró que cuatro archivos seguían vacíos y guardó el código en ellos. | **Aceptado.** | El código estaba bien, pero no había quedado guardado en el disco. |
+| 17/12 | Que los errores aparezcan en seguida y se pida el dato de nuevo. | Validación dato por dato y la opción `cancelar`. | **Aceptado.** | Antes los errores aparecían al final y había que empezar de nuevo. |
+| 17/12 | Su opinión sobre qué le faltaba o sobraba al código, sin modificarlo. | Una lista por prioridad: clientes, ventas, modificar y eliminar, costos asociados, opciones del agente, paquetes vencidos y pruebas. | **Aceptado.** | Sin clientes registrados no se podía hacer ninguna reserva. |
+| 17/12 | Programar todo lo de esa lista. | Clientes, ventas con recibo, costos asociados, anulación de reservas, eliminación reversible, `entrada.py`, `pantallas.py` y 12 pruebas nuevas. También cambió tablas y eliminó `persona_repositorio.py`, que estaba vacío. | **Aceptado.** | Cubría requerimientos y casos de uso pendientes. Pasaron las 22 pruebas. |
+| 17/12 | Resolver el `git pull` y el `git push` rechazados. | Revisó que solo chocaba el README y propuso `git pull --no-rebase --no-edit -X ours`. | **Aceptado.** | El README nuevo ya incluía lo que explicaba el cambio de Diego. |
 
 ### Lo que aprendí revisando a la IA
-- [completar]
+- Siempre hay que revisar lo que hace la IA, aun que funcione de manera correcta, tal vez hace lo que uno le pide pero el proceso no es como uno lo quiere.
+- Pude hacer todas la pruebas y buscar mejoras para el proyecto.
+- Hay que pedirle especificamente que modificar, de que manera, con que complejidad, hasta donde llegar y que no hacer.
+- Sin duda una herramienta increible. Lol
 
 ---
+
 
 ## Francisco Lagos
 
