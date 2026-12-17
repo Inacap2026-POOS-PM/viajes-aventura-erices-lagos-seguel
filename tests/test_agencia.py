@@ -23,7 +23,7 @@ class PruebaAgencia(unittest.TestCase):
         self.conexion = conectar(":memory:")
         crear_tablas(self.conexion)
         self.usuario = UsuarioRepositorio(self.conexion).crear(
-            "admin1", secrets.token_urlsafe(12), "administrador"
+            "admin1", secrets.token_urlsafe(12) + "a1", "administrador"
         )
         self.clientes = ClienteRepositorio(self.conexion)
         self.destinos = DestinoRepositorio(self.conexion)
@@ -95,7 +95,12 @@ class PruebaAgencia(unittest.TestCase):
         self.assertEqual(self.contar("paquete_viaje"), 1)
 
     def test_paquete_oculto_o_vencido_no_se_puede_reservar(self):
-        vencido = self.crear_paquete("Antiguo", inicio=-10, termino=-3)
+        # Ya no se puede crear un paquete con fecha pasada: se simula uno antiguo.
+        vencido = self.crear_paquete("Antiguo")
+        with self.conexion:
+            self.conexion.execute(
+                "UPDATE paquete_viaje SET paq_fecha_inicio = ?, paq_fecha_termino = ? "
+                "WHERE paq_id = ?", (en_dias(-10), en_dias(-3), vencido.id))
         self.assertEqual([p.nombre for p in self.paquetes.disponibles()], ["Sur"])
         with self.assertRaises(ValueError):
             self.reservas.crear(self.usuario.id, self.cliente.id, vencido.id, 1)

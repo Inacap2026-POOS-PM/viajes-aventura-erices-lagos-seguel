@@ -1,6 +1,9 @@
 """Costos asociados de cada paquete (tabla costo_asociado).
 Todas las consultas usan parámetros (?)."""
+import sqlite3
+
 from dominio.costo import CostoAsociado
+from dominio.validaciones import validar_entero, validar_texto
 
 
 def _a_costo(fila):
@@ -9,10 +12,8 @@ def _a_costo(fila):
 
 
 def _validar(nombre, monto):
-    if not nombre:
-        raise ValueError("El nombre del costo es obligatorio.")
-    if monto < 0:
-        raise ValueError("El monto no puede ser negativo.")
+    validar_entero(monto, "El monto")
+    return validar_texto(nombre, "el nombre del costo")
 
 
 class CostoRepositorio:
@@ -20,13 +21,16 @@ class CostoRepositorio:
         self.conexion = conexion
 
     def crear(self, paquete_id, nombre, monto):
-        nombre = nombre.strip()
-        _validar(nombre, monto)
-        with self.conexion:
-            cursor = self.conexion.execute(
-                "INSERT INTO costo_asociado (paq_id, cos_nombre, cos_monto) VALUES (?, ?, ?)",
-                (paquete_id, nombre, monto),
-            )
+        nombre = _validar(nombre, monto)
+        try:
+            with self.conexion:
+                cursor = self.conexion.execute(
+                    "INSERT INTO costo_asociado (paq_id, cos_nombre, cos_monto) "
+                    "VALUES (?, ?, ?)",
+                    (paquete_id, nombre, monto),
+                )
+        except sqlite3.IntegrityError:
+            raise ValueError("Ese paquete no existe.")
         return CostoAsociado(paquete_id, nombre, monto, id=cursor.lastrowid)
 
     def listar(self, paquete_id, activos=True):
@@ -39,8 +43,7 @@ class CostoRepositorio:
         return [_a_costo(fila) for fila in filas]
 
     def modificar(self, costo_id, nombre, monto):
-        nombre = nombre.strip()
-        _validar(nombre, monto)
+        nombre = _validar(nombre, monto)
         with self.conexion:
             cursor = self.conexion.execute(
                 "UPDATE costo_asociado SET cos_nombre = ?, cos_monto = ? WHERE cos_id = ?",

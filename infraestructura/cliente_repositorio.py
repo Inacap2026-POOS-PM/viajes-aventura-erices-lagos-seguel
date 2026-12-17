@@ -11,6 +11,8 @@ class ClienteRepositorio:
     def crear(self, rut, nombre, apellido, correo, telefono, observaciones=""):
         # La clase Cliente valida los datos y lanza ValueError si algo está mal.
         cliente = Cliente(rut, nombre, apellido, correo, telefono, observaciones)
+        if self.buscar_por_rut(cliente.rut) is not None:
+            raise ValueError("Ya existe un cliente con ese RUT.")
         try:
             with self.conexion:
                 cursor = self.conexion.execute(
@@ -26,11 +28,14 @@ class ClienteRepositorio:
 
     def buscar_por_rut(self, rut):
         """Devuelve el Cliente, o None si no existe."""
+        rut = validar_rut(rut)
+        # Antes un RUT se podía guardar con un cero adelante (01234567-4); también se busca así.
         fila = self.conexion.execute(
-            "SELECT * FROM cliente WHERE cli_rut = ?", (validar_rut(rut),)
+            "SELECT * FROM cliente WHERE cli_rut IN (?, ?)", (rut, "0" + rut)
         ).fetchone()
         if fila is None:
             return None
+        # validar=False: los datos guardados se leen tal cual (ver dominio/validaciones.py).
         return Cliente(fila["cli_rut"], fila["cli_nombre"], fila["cli_apellido"],
                        fila["cli_correo"], fila["cli_telefono"],
-                       fila["cli_observaciones"] or "", id=fila["cli_id"])
+                       fila["cli_observaciones"] or "", id=fila["cli_id"], validar=False)

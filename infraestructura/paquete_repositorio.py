@@ -5,6 +5,7 @@ from datetime import date, datetime
 
 from dominio.destino import Destino
 from dominio.paquete import PaqueteTuristico
+from dominio.validaciones import validar_entero, validar_texto
 
 
 def _fecha_valida(texto):
@@ -15,17 +16,20 @@ def _fecha_valida(texto):
         raise ValueError("La fecha debe existir y tener el formato AAAA-MM-DD.")
 
 
-def _validar(nombre, fecha_inicio, fecha_termino, cupos, precio, destinos_ids):
-    if not nombre:
-        raise ValueError("El nombre del paquete es obligatorio.")
+def _validar(nombre, fecha_inicio, fecha_termino, cupos, precio, destinos_ids, inicio_minimo):
+    """inicio_minimo: hoy al crear. Al modificar, un paquete que ya empezó puede
+    conservar su fecha de inicio (igual que en la consola y en la ventana)."""
+    nombre = validar_texto(nombre, "el nombre del paquete")
+    if fecha_inicio < inicio_minimo:
+        raise ValueError("La fecha de inicio no puede ser anterior a hoy.")
     if fecha_termino < fecha_inicio:
         raise ValueError("La fecha de término no puede ser anterior a la de inicio.")
-    if cupos < 0:
-        raise ValueError("Los cupos no pueden ser negativos.")
-    if precio < 0:
-        raise ValueError("El precio no puede ser negativo.")
+    validar_entero(cupos, "Los cupos")
+    # Un paquete a $0 casi siempre es un error de tipeo, por eso se pide al menos $1.
+    validar_entero(precio, "El precio por persona", minimo=1)
     if not destinos_ids:
         raise ValueError("El paquete debe tener al menos un destino.")
+    return nombre
 
 
 class PaqueteRepositorio:
@@ -35,10 +39,11 @@ class PaqueteRepositorio:
     def crear(self, usuario_id, nombre, fecha_inicio, fecha_termino, cupos, precio,
               destinos_ids):
         """destinos_ids es una lista con los id de destinos que ya existen."""
-        nombre = nombre.strip()
         fecha_inicio = _fecha_valida(fecha_inicio)
         fecha_termino = _fecha_valida(fecha_termino)
-        _validar(nombre, fecha_inicio, fecha_termino, cupos, precio, destinos_ids)
+        nombre = _validar(nombre, fecha_inicio, fecha_termino, cupos, precio, destinos_ids,
+                          date.today().isoformat())
+        self._revisar_destinos(destinos_ids)
         try:
             # El paquete y sus destinos van en el mismo "with": si un destino
             # no existe, SQLite deshace todo (rollback).
@@ -76,10 +81,14 @@ class PaqueteRepositorio:
 
     def modificar(self, paquete_id, nombre, fecha_inicio, fecha_termino, cupos, precio,
                   destinos_ids):
-        nombre = nombre.strip()
+        actual = self.buscar_por_id(paquete_id)
+        if actual is None:
+            raise ValueError("No existe ese paquete.")
         fecha_inicio = _fecha_valida(fecha_inicio)
         fecha_termino = _fecha_valida(fecha_termino)
-        _validar(nombre, fecha_inicio, fecha_termino, cupos, precio, destinos_ids)
+        nombre = _validar(nombre, fecha_inicio, fecha_termino, cupos, precio, destinos_ids,
+                          min(date.today().isoformat(), actual.fecha_inicio))
+        self._revisar_destinos(destinos_ids)
         try:
             with self.conexion:
                 cursor = self.conexion.execute(
@@ -118,6 +127,17 @@ class PaqueteRepositorio:
             )
         if cursor.rowcount == 0:
             raise ValueError("No existe ese paquete.")
+
+    def _revisar_destinos(self, destinos_ids):
+        """Todos los destinos deben existir y estar activos (no eliminados)."""
+        for destino_id in set(destinos_ids):
+            fila = self.conexion.execute(
+                "SELECT des_activo FROM destino WHERE des_id = ?", (destino_id,)
+            ).fetchone()
+            if fila is None:
+                raise ValueError("Alguno de los destinos no existe.")
+            if not fila["des_activo"]:
+                raise ValueError("Alguno de los destinos está eliminado: recupéralo primero.")
 
     def _guardar_destinos(self, paquete_id, destinos_ids):
         # set() quita los repetidos: la tabla no acepta el mismo destino dos veces.

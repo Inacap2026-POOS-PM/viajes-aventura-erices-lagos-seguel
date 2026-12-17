@@ -18,7 +18,7 @@ class PruebaReservas(unittest.TestCase):
         crear_tablas(self.conexion)
         # Usuario que registra las reservas (clave al azar, no queda escrita en el código).
         self.agente = UsuarioRepositorio(self.conexion).crear(
-            "agente1", secrets.token_urlsafe(12), "agente"
+            "agente1", secrets.token_urlsafe(12) + "a1", "agente"
         )
         with self.conexion:
             self.conexion.execute(

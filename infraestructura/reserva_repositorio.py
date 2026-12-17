@@ -1,5 +1,6 @@
 """Reservas con control de cupos (tablas reserva y paquete_viaje).
 Todas las consultas usan parámetros (?)."""
+import sqlite3
 from datetime import date, datetime
 
 from dominio.reserva import Reserva
@@ -11,8 +12,17 @@ class ReservaRepositorio:
 
     def crear(self, usuario_id, cliente_id, paquete_id, cantidad_personas=1):
         """usuario_id es quien registra la reserva (el agente o administrador)."""
-        if not isinstance(cantidad_personas, int) or cantidad_personas < 1:
+        # bool es un tipo de int en Python (True == 1), por eso se descarta aparte.
+        if (isinstance(cantidad_personas, bool) or not isinstance(cantidad_personas, int)
+                or cantidad_personas < 1):
             raise ValueError("La cantidad de personas debe ser 1 o más.")
+        try:
+            return self._guardar(usuario_id, cliente_id, paquete_id, cantidad_personas)
+        except sqlite3.IntegrityError:
+            # El cliente o el usuario no existen. SQLite ya deshizo todo (rollback).
+            raise ValueError("El cliente o el usuario de la reserva no existe.")
+
+    def _guardar(self, usuario_id, cliente_id, paquete_id, cantidad_personas):
         fecha = datetime.now().strftime("%Y-%m-%d %H:%M")
         # Los dos pasos van en el mismo "with": si algo falla, SQLite deshace
         # tanto el descuento de cupos como la reserva (rollback).

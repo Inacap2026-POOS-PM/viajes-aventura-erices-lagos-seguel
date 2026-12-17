@@ -1,13 +1,12 @@
 """Pedir datos por consola. Si un dato está mal, se avisa y se pide de nuevo."""
+import sqlite3
 from datetime import datetime
 from getpass import getpass
 
-from infraestructura.usuario_repositorio import (
-    LARGO_MAXIMO_CLAVE_BYTES, LARGO_MINIMO_CLAVE, clave_muy_larga,
-)
+from dominio.validaciones import NUMERO_MAXIMO
+from infraestructura.usuario_repositorio import problema_de_clave
 
 PALABRA_CANCELAR = "cancelar"
-NUMERO_MAXIMO = 999_999_999
 
 
 class Cancelado(Exception):
@@ -31,11 +30,12 @@ def pedir_texto(mensaje, actual=None, opcional=False):
         print("Este campo no puede estar vacío.")
 
 
-def pedir_validado(mensaje, validar):
-    """Pide un texto hasta que la función validar no lance ValueError."""
+def pedir_validado(mensaje, validar, actual=None, opcional=False):
+    """Pide un texto hasta que la función validar no lance ValueError.
+    Si hay un valor actual, Enter lo conserva (y también se revisa)."""
     while True:
         try:
-            return validar(pedir_texto(mensaje))
+            return validar(pedir_texto(mensaje, actual, opcional))
         except ValueError as error:
             print(error)
 
@@ -116,11 +116,9 @@ def elegir_varios(mensaje, objetos, actual=None, opcional=False):
 def pedir_clave_nueva():
     while True:
         clave = getpass("Contraseña: ")
-        if len(clave) < LARGO_MINIMO_CLAVE:
-            print(f"La contraseña debe tener al menos {LARGO_MINIMO_CLAVE} caracteres.")
-        elif clave_muy_larga(clave):
-            print(f"La contraseña es demasiado larga: máximo {LARGO_MAXIMO_CLAVE_BYTES} "
-                  "caracteres sin tildes ni ñ.")
+        problema = problema_de_clave(clave)
+        if problema:
+            print(problema)
         elif getpass("Repite la contraseña: ") != clave:
             print("Las contraseñas no coinciden. Escríbelas de nuevo.")
         else:
@@ -152,3 +150,8 @@ def ejecutar_menu(titulo, opciones, texto_salir):
         except ValueError as error:
             # Los repositorios avisan con ValueError cuando una regla no se cumple.
             print(error)
+        except sqlite3.Error:
+            # Por ejemplo, la base está abierta en otro programa. SQLite ya deshizo
+            # lo que estaba a medias, así que no queda nada guardado a medias.
+            print("No se pudo usar la base de datos (puede estar abierta en otro programa). "
+                  "No se guardó nada; intenta de nuevo.")

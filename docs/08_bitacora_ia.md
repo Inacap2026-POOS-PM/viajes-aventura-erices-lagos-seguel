@@ -9,7 +9,7 @@ Los commits no indican cuándo hubo ayuda de IA. Esta bitácora es donde lo decl
 
 | Integrante | Herramienta | Para qué |
 | --- | --- | --- |
-| Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos. |
+| Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos, revisión de validaciones. |
 | Gino Erices | Claude | Mejoras |
 | Francisco Lagos | [completar] | [completar] |
 
@@ -58,6 +58,12 @@ inexistente.
 | Separar los RF que tienen varias acciones (RF-002, RF-003, RF-005 y RF-006). | Advirtió que cambiaría la numeración y rompería la trazabilidad y el backlog. | **Descartado.** | El profe ya había dado por lista la issue #1. |
 | Hacer pruebas de seguridad e intentar que el programa se caiga. | Probó inyección SQL, textos y números extremos, fechas imposibles, 10 reservas al mismo tiempo por el último cupo y el tiempo del login. Encontró 3 caídas: una clave de más de 72 bytes en el login (límite de bcrypt), un `ADMIN_CLAVE` inválido en el `.env`, y Ctrl+C o Ctrl+Z. | **Aceptado:** se corrigieron las 3, con 2 pruebas nuevas (28 en total). | La de la clave larga dejaba a cualquiera cerrar el programa desde el login, sin tener cuenta. |
 | Nota sobre el diagrama de clases. | Una tabla con cada clase y su archivo, por qué `Usuario` no hereda de `Persona`, y dónde quedó cada método del diagrama. | **Aceptado.** | El diagrama (imagen de Francisco) no muestra `CostoAsociado` ni dice dónde están los métodos. |
+
+### 17/12: revisión de validaciones
+
+| Qué pedí | Qué respondió la IA | Decisión | Por qué |
+| --- | --- | --- | --- |
+| Revisar las validaciones de todo el código. | Encontró 9 datos sin sentido que se aceptaban; el más grave: **el mismo cliente se podía registrar dos veces con un cero adelante en el RUT**. También nombres como "123", usuarios `admin` y `ADMIN`, claves `12345678` y destinos repetidos. | **Aceptado**, con la condición de no romper los datos existentes: las reglas se revisan solo al crear o modificar. 16 pruebas nuevas, incluidas pruebas con datos antiguos. | Las reglas quedaron en el dominio y los repositorios, así protegen la consola y la ventana a la vez. |
 
 ### Lo que aprendí revisando a la IA
 - **La IA no conoce las decisiones del grupo.** Su borrador seguía las issues del profe,
