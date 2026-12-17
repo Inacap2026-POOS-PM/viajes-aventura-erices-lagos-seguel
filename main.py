@@ -1,5 +1,6 @@
 """Viajes Aventura: programa principal de consola."""
 import os
+from datetime import datetime
 from getpass import getpass
 
 from dotenv import load_dotenv
@@ -8,10 +9,83 @@ from infraestructura.conexion import conectar, crear_tablas
 from infraestructura.destino_repositorio import DestinoRepositorio
 from infraestructura.paquete_repositorio import PaqueteRepositorio
 from infraestructura.reserva_repositorio import ReservaRepositorio
-from infraestructura.usuario_repositorio import UsuarioRepositorio
+from infraestructura.usuario_repositorio import (
+    LARGO_MINIMO_CLAVE, ROLES_VALIDOS, UsuarioRepositorio,
+)
 
 MENSAJE_LOGIN_FALLIDO = "Usuario o contraseña incorrectos."
 INTENTOS_MAXIMOS = 3
+PALABRA_CANCELAR = "cancelar"
+
+
+class Cancelado(Exception):
+    """El usuario escribió "cancelar" mientras ingresaba un dato."""
+
+
+def pedir_texto(mensaje):
+    """Repite la pregunta hasta recibir un texto que no esté vacío."""
+    while True:
+        texto = input(mensaje).strip()
+        if texto.lower() == PALABRA_CANCELAR:
+            raise Cancelado
+        if texto:
+            return texto
+        print("Este campo no puede estar vacío.")
+
+
+def pedir_entero(mensaje, minimo=0, maximo=None):
+    while True:
+        try:
+            numero = int(pedir_texto(mensaje))
+        except ValueError:
+            print("Ingresa un número entero, sin puntos ni símbolos.")
+            continue
+        if numero < minimo:
+            print(f"El número debe ser {minimo} o más.")
+        elif maximo is not None and numero > maximo:
+            print(f"El número no puede ser mayor que {maximo}.")
+        else:
+            return numero
+
+
+def pedir_fecha(mensaje, desde=None):
+    """Devuelve la fecha como AAAA-MM-DD. Si hay "desde", no acepta una anterior."""
+    while True:
+        try:
+            fecha = datetime.strptime(pedir_texto(mensaje), "%Y-%m-%d").strftime("%Y-%m-%d")
+        except ValueError:
+            print("La fecha debe existir y tener el formato AAAA-MM-DD, por ejemplo 2027-01-10.")
+            continue
+        if desde is not None and fecha < desde:
+            print(f"La fecha no puede ser anterior a {desde}.")
+            continue
+        return fecha
+
+
+def pedir_destinos(mensaje, ids_validos):
+    """Pide uno o más números de destino y revisa que todos existan."""
+    while True:
+        try:
+            elegidos = [int(numero) for numero in pedir_texto(mensaje).split(",")]
+        except ValueError:
+            print("Ingresa solo números separados por coma, por ejemplo: 1,2")
+            continue
+        malos = [str(numero) for numero in elegidos if numero not in ids_validos]
+        if malos:
+            print(f"No existe el destino: {', '.join(malos)}")
+            continue
+        return elegidos
+
+
+def pedir_clave_nueva():
+    while True:
+        clave = getpass("Contraseña: ")
+        if len(clave) < LARGO_MINIMO_CLAVE:
+            print(f"La contraseña debe tener al menos {LARGO_MINIMO_CLAVE} caracteres.")
+        elif getpass("Repite la contraseña: ") != clave:
+            print("Las contraseñas no coinciden. Escríbelas de nuevo.")
+        else:
+            return clave
 
 
 def crear_primer_administrador(usuarios):
@@ -44,12 +118,17 @@ def iniciar_sesion(usuarios):
 
 
 def registrar_usuario(usuarios):
-    usuario = input("Nombre de usuario: ")
-    rol = input("Rol (administrador/agente): ").strip().lower()
-    clave = getpass("Contraseña: ")
-    if getpass("Repite la contraseña: ") != clave:
-        print("Las contraseñas no coinciden.")
-        return
+    while True:
+        usuario = pedir_texto("Nombre de usuario: ")
+        if usuarios.buscar_por_usuario(usuario) is None:
+            break
+        print("Ese nombre de usuario ya existe.")
+    while True:
+        rol = pedir_texto("Rol (administrador/agente): ").lower()
+        if rol in ROLES_VALIDOS:
+            break
+        print("El rol debe ser administrador o agente.")
+    clave = pedir_clave_nueva()
     try:
         nuevo = usuarios.crear(usuario, clave, rol)
         print(f"Usuario creado: {nuevo.describir()}")
@@ -67,20 +146,20 @@ def hacer_reserva(usuario, reservas):
             f"[{p['paq_id']}] {p['paq_nombre']} "
             f"({p['paq_fecha_inicio']} a {p['paq_fecha_termino']}), cupos: {p['paq_cupos']}"
         )
-    texto = input("Número del paquete: ").strip()
-    if not texto.isdigit():
-        print("Debes ingresar un número.")
-        return
-    cliente = reservas.buscar_cliente_por_rut(input("RUT del cliente: "))
-    if cliente is None:
+    cupos = {p["paq_id"]: p["paq_cupos"] for p in paquetes}
+    while True:
+        paquete_id = pedir_entero("Número del paquete: ", minimo=1)
+        if paquete_id in cupos:
+            break
+        print("Ese paquete no está en la lista.")
+    while True:
+        cliente = reservas.buscar_cliente_por_rut(pedir_texto("RUT del cliente: "))
+        if cliente is not None:
+            break
         print("No existe un cliente con ese RUT.")
-        return
-    personas = input("Cantidad de personas: ").strip()
-    if not personas.isdigit() or int(personas) < 1:
-        print("La cantidad de personas debe ser un número mayor que 0.")
-        return
+    personas = pedir_entero("Cantidad de personas: ", minimo=1, maximo=cupos[paquete_id])
     try:
-        reservas.crear(usuario.id, cliente["cli_id"], int(texto), int(personas))
+        reservas.crear(usuario.id, cliente["cli_id"], paquete_id, personas)
         print("Reserva guardada.")
     except ValueError as error:
         print(error)
@@ -93,28 +172,11 @@ def ver_historial(reservas):
     for reserva in historial:
         print(reserva)
 
-def pedir_texto(mensaje):
-    while True:
-        texto = input(mensaje).strip()
-        if texto:
-            return texto
-        print("Este campo no puede estar vacio")
-
-def pedir_monto(mensaje):
-    while True:
-        try:
-            monto = int(input(mensaje))
-        except ValueError:
-            print("Ingrese un numero entero, sin puntos ni comas")
-            continue
-        if monto >=0:
-            return monto
-        print("El monto no puede ser negativo")
 
 def ingresar_destino(usuario, destinos):
     nombre = pedir_texto("Nombre del destino: ")
     descripcion = pedir_texto("Descripción: ")
-    precio = pedir_monto("Precio del destino: ")
+    precio = pedir_entero("Precio del destino: ")
     try:
         destinos.crear(usuario.id, nombre, descripcion, precio)
     except ValueError as error:
@@ -133,19 +195,16 @@ def ingresar_paquete(usuario, paquetes, destinos):
         return
     for destino in disponibles:
         print(destino)
-    texto = pedir_texto("Números de los destinos, separados por coma: ")
-    try:
-        destinos_ids = [int(numero) for numero in texto.split(",")]
-    except ValueError:
-        print("Debes ingresar solo números separados por coma.")
-        return
-
+    destinos_ids = pedir_destinos(
+        "Números de los destinos, separados por coma: ",
+        [destino.id for destino in disponibles],
+    )
     nombre = pedir_texto("Nombre del paquete: ")
-    fecha_inicio = pedir_texto("Fecha de inicio (AAAA-MM-DD): ")
-    fecha_termino = pedir_texto("Fecha de término (AAAA-MM-DD): ")
-    cupos = pedir_monto("Cupos disponibles: ")
-    precio = pedir_monto("Valor del paquete: ")
-    costos_asociados = pedir_monto("Costos asociados: ")
+    fecha_inicio = pedir_fecha("Fecha de inicio (AAAA-MM-DD): ")
+    fecha_termino = pedir_fecha("Fecha de término (AAAA-MM-DD): ", desde=fecha_inicio)
+    cupos = pedir_entero("Cupos disponibles: ", minimo=1)
+    precio = pedir_entero("Valor del paquete: ")
+    costos_asociados = pedir_entero("Costos asociados: ")
     try:
         paquetes.crear(usuario.id, nombre, fecha_inicio, fecha_termino, cupos,
                        precio + costos_asociados, destinos_ids)
@@ -174,7 +233,11 @@ def menu(usuario, usuarios, reservas, destinos, paquetes):
         if eleccion == "0":
             break
         if eleccion in opciones:
-            opciones[eleccion][1]()
+            print(f'(Escribe "{PALABRA_CANCELAR}" para volver al menú)')
+            try:
+                opciones[eleccion][1]()
+            except Cancelado:
+                print("Operación cancelada. No se guardó nada.")
         else:
             print("Opción no válida.")
 
