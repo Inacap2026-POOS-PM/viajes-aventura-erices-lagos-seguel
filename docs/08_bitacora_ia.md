@@ -1,0 +1,91 @@
+# Bitácora de IA
+
+Registro de cómo usamos inteligencia artificial en el proyecto: qué le pedimos, qué
+respondió y qué hicimos con eso (**aceptado**, **modificado** o **descartado**), y por qué.
+
+Los commits no indican cuándo hubo ayuda de IA. Esta bitácora es donde lo declaramos.
+
+## Herramientas usadas
+
+| Integrante | Herramienta | Para qué |
+| --- | --- | --- |
+| Diego Seguel | Claude (Claude Code, en VS Code) | Borrador del código de los pasos 9 y 12, integración con el trabajo del grupo, README, revisión de las issues y corrección de documentos. |
+| Gino Erices | [completar] | [completar] |
+| Francisco Lagos | [completar] | [completar] |
+
+---
+
+## Diego Seguel
+
+### 16/12: borrador de inicio de sesión (paso 9) y reservas (paso 12)
+
+| Qué pedí | Qué respondió la IA | Decisión | Por qué |
+| --- | --- | --- | --- |
+| Un borrador de los pasos 9 y 12 a partir de las issues del profe. | Código de inicio de sesión con bcrypt, reservas con control de cupos, 9 pruebas, una `Persona` abstracta (paso 5) y la base de datos (pasos 6 y 8, de Gino). | **Aceptado** como punto de partida. | Lo revisé archivo por archivo antes de subirlo. |
+| Integrarlo al repo sin pisar el trabajo de mis compañeros. | Comparó cada archivo con el repo y me preguntó antes de reemplazar archivos de otros. | **Aceptado.** | Varios archivos eran de Francisco y Gino. |
+| Guardar las contraseñas. | Hash con bcrypt; en la base solo queda `$2b$12$...`. | **Aceptado.** | Si roban la base, no se pueden leer las claves (RNF-002). |
+| Mensaje cuando falla el inicio de sesión. | El mismo mensaje si el usuario no existe o si la clave está mala, y comparar contra un hash falso para que tarde lo mismo. | **Aceptado.** | Así nadie puede averiguar qué usuarios existen. |
+| Evitar vender un cupo dos veces. | `UPDATE ... SET cupos = cupos - ? WHERE ... AND cupos >= ?` dentro de un `with conexion:`. | **Aceptado.** | La base revisa y descuenta en un solo paso; si algo falla, el cupo vuelve (rollback). |
+| Dónde dejar la clave del primer administrador. | En el `.env`, que no se sube al repositorio. | **Aceptado.** | Ninguna contraseña queda escrita en el código (RNF-001). |
+| Subir la base de datos de Gino (`requirements.txt`, esquema y conexión). | Proponía subirla junto con mi parte. | **Modificado:** al principio la dejé solo en mi PC y la subí al día siguiente. | Era el paso de Gino y quería conversarlo antes. |
+| Un archivo con explicaciones simples para el grupo. | Lo creó y lo subía con cada commit. | **Modificado:** lo saqué del repo y quedó solo en mi PC. | No quería llenar el repo de archivos que el grupo no pidió. |
+
+Antes de subir, probé el inicio de sesión a mano: datos correctos, clave mala y usuario
+inexistente.
+
+### 17/12: ajustar mi código al modelo relacional del grupo
+
+| Qué pedí | Qué respondió la IA | Decisión | Por qué |
+| --- | --- | --- | --- |
+| Revisar que mis tablas y columnas coincidieran con `docs/06_modelo.md` (de Francisco). | Encontró diferencias: nombres de tablas y columnas, `usuario` sin nombre ni correo, y reserva con cantidad de personas. | **Aceptado.** | Mi borrador no seguía el modelo del grupo. |
+| Ajustar el código al modelo. | Esquema con los nombres del modelo (`usu_usuario`, `paq_cupos`, `res_cantidad_personas`...), y la reserva descuenta tantos cupos como personas. | **Aceptado.** | El modelo del grupo manda sobre mi borrador. |
+| Que `Usuario` herede de `Persona`, como venía en el borrador. | Mostró que en el diagrama del grupo `Usuario` no hereda de `Persona`. | **Modificado:** `Usuario` quedó como clase independiente. | Seguí el diagrama del grupo; además, así mi código no dependía de `persona.py`. |
+| `usuario.adv_id`, que en el modelo es obligatorio. | Preguntó si el administrador debía tener un agente de ventas. | **Modificado:** lo dejé opcional. | El administrador no es un agente de ventas. Quedó anotado en `docs/06_modelo.md`. |
+| Los cambios del borrador a `persona.py`, `cliente.py` y el diagrama de clases en Mermaid. | Chocaban con el diseño de Francisco (Persona con rut, apellido y teléfono) y con su diagrama. | **Descartado:** se revirtieron con `git revert`. | No eran mi parte y contradecían el diseño del grupo. |
+
+### 17/12: README, revisión de las issues y corrección de documentos
+
+| Qué pedí | Qué respondió la IA | Decisión | Por qué |
+| --- | --- | --- | --- |
+| Un README para la entrega, sin inventar comandos ni archivos. | README con instalación, `.env`, ejecución, pruebas, estructura, seguridad y aportes. Marcó como [PENDIENTE] lo que no estaba en el repo. | **Aceptado**, después de revisarlo. | Lo actualizamos tres veces, a medida que Gino y Francisco subían sus partes. |
+| Describir la opción `cancelar` que agregó Gino. | Al revisar el código, corrigió su propio texto: `cancelar` no funciona al escribir contraseñas. | **Modificado.** | El README no debía prometer algo que el programa no hace. |
+| Corregir `persona.py`, que tenía un error y no dejaba importar la clase. | Completó las propiedades `rut` y `nombre` y dejó `Persona` abstracta con `describir()`, manteniendo el diseño de Francisco. | **Aceptado**, con permiso de Francisco. | Era su archivo; solo se completó lo que estaba a medio escribir. |
+| Revisar las 13 issues contra el repo. | Una lista de lo que faltaba: `calcular_costo()`, la clase `AgenteDeViaje`, los RNF que me pidió el profe, la trazabilidad, el backlog, la carta Gantt y criterios que no se podían comprobar. | **Aceptado.** | Con acuerdo del grupo, corregimos todo. |
+| Agregar `calcular_costo()` y `AgenteDeViaje`. | El método suma los precios de los destinos ($100.000 + $150.000 = $250.000), y la clase hereda de `Persona`. Con 4 pruebas nuevas (26 en total). | **Aceptado.** | Lo pedían la issue #11 y el diagrama de clases. |
+| Completar los RNF (#1). | RNF-006 Arquitectura, RNF-007 Usabilidad y RNF-008 Validación, cada uno con cómo se verifica. | **Aceptado.** | El profe me los pidió en la issue #1. |
+| Corregir RNF-001, que hablaba de "encriptación". | Explicó que bcrypt no encripta, sino que genera un hash, y propuso que RNF-001 tratara de no dejar claves en el código ni en el repo. | **Aceptado.** | El criterio anterior no se podía comprobar. |
+| Corregir criterios vagos (RF-001, RF-007, RF-008, RF-010 y RF-011). | Criterios concretos, basados en lo que el programa hace y en las pruebas. | **Aceptado.** | La issue #1 pide criterios que se puedan comprobar. |
+| Separar los RF que tienen varias acciones (RF-002, RF-003, RF-005 y RF-006). | Advirtió que cambiaría la numeración y rompería la trazabilidad y el backlog. | **Descartado.** | El profe ya había dado por lista la issue #1. |
+| Nota sobre el diagrama de clases. | Una tabla con cada clase y su archivo, por qué `Usuario` no hereda de `Persona`, y dónde quedó cada método del diagrama. | **Aceptado.** | El diagrama (imagen de Francisco) no muestra `CostoAsociado` ni dice dónde están los métodos. |
+
+### Lo que aprendí revisando a la IA
+- **La IA no conoce las decisiones del grupo.** Su borrador seguía las issues del profe,
+  pero no el modelo ni el diagrama que hicimos nosotros. Hubo que compararlo y ajustarlo.
+- **Hay que revisar lo que escribe, incluso la documentación.** Por ejemplo, el README
+  decía que `cancelar` funcionaba en todos los datos, y no era así con las contraseñas.
+- **Pedirle que pregunte antes de tocar archivos de otros** evitó pisar el trabajo de
+  Francisco y Gino.
+- **Lo pude explicar y probar yo:** corrí las pruebas, probé el programa a mano y revisé
+  cada cambio antes de cada commit.
+
+---
+
+## Gino Erices
+
+| Fecha | Qué pedí | Qué respondió la IA | Decisión (aceptado / modificado / descartado) | Por qué |
+| --- | --- | --- | --- | --- |
+| [completar] | | | | |
+
+### Lo que aprendí revisando a la IA
+- [completar]
+
+---
+
+## Francisco Lagos
+
+| Fecha | Qué pedí | Qué respondió la IA | Decisión (aceptado / modificado / descartado) | Por qué |
+| --- | --- | --- | --- | --- |
+| [completar] | | | | |
+
+### Lo que aprendí revisando a la IA
+- [completar]

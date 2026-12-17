@@ -191,6 +191,7 @@ de datos y devuelven objetos de `dominio/`.
 | [05 Clases](docs/05_clases.md) | Diagrama de clases |
 | [06 Modelo relacional](docs/06_modelo.md) | Tablas, columnas y relaciones |
 | [07 Carta Gantt](docs/07_carta_gantt.md) | Tareas, responsables y fechas hasta la entrega |
+| [08 Bitácora de IA](docs/08_bitacora_ia.md) | Qué se le pidió a la IA y qué se aceptó, modificó o descartó |
 
 ## Plan de sprints
 
