@@ -51,16 +51,38 @@ existen y tener un historial de las reservas.
    ```
    pip install -r requirements.txt
    ```
-3. Crear el archivo `.env` a partir del ejemplo:
+   > Si Windows responde que `pip` *no se reconoce como un comando*, usa
+   > `py -m pip install -r requirements.txt` (o `python -m pip install -r requirements.txt`).
+3. Crear el archivo `.env` a partir del ejemplo (en la terminal, dentro de la carpeta del
+   proyecto; `copy` funciona en CMD y en PowerShell):
    ```
    copy .env.example .env        (Windows)
    cp .env.example .env          (Mac o Linux)
    ```
-4. Completar el `.env` como se explica en la sección siguiente.
+4. Completar el `.env` como se explica en la sección siguiente y **guardar el archivo**.
 
 ## Configuración del `.env`
 
 El `.env` guarda datos privados y **no se sube al repositorio** (está en `.gitignore`).
+
+> [!TIP]
+> **El `.env` no hay que "activarlo".** El programa lo lee solo cada vez que se ejecuta
+> `python main.py` (o `python interfaz.py`), gracias a la librería `python-dotenv`. Basta con que:
+> 1. **Se llame exactamente `.env`**, sin nada después. Si se crea con el Bloc de notas,
+>    Windows suele guardarlo como `.env.txt` (y esconde el `.txt`) y el programa **no lo
+>    encuentra**. Por eso es mejor crearlo con el comando `copy` del paso 3 y editarlo en
+>    VS Code. Para revisarlo, en la terminal: `dir /a` (CMD) o `Get-ChildItem -Force`
+>    (PowerShell) debe mostrar `.env`, no `.env.txt`.
+> 2. **Esté en la carpeta principal del proyecto**, junto a `main.py` (no dentro de `docs/`
+>    ni de otra carpeta).
+> 3. **Esté guardado** (en VS Code, un punto en la pestaña significa que falta guardar).
+>
+> No hay que confundirlo con un *entorno virtual* (`venv`), que sí se activa. Este proyecto
+> **no necesita** entorno virtual. Si alguien usa uno, debe activarlo antes del paso 2 y cada
+> vez que abra una terminal nueva: `.venv\Scripts\activate` (Windows) o
+> `source .venv/bin/activate` (Mac o Linux). Si PowerShell dice que la ejecución de scripts
+> está deshabilitada, antes de activarlo se escribe
+> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` (solo vale para esa terminal).
 
 | Variable | ¿Obligatoria? | Para qué sirve |
 | --- | --- | --- |
@@ -68,14 +90,25 @@ El `.env` guarda datos privados y **no se sube al repositorio** (está en `.giti
 | `ADMIN_CLAVE` | Sí, la primera vez | Contraseña del primer administrador (mínimo 8 caracteres, con letras y números). |
 | `DB_MOTOR`, `DB_NOMBRE`, `SUPABASE_URL`, `SUPABASE_KEY` | No | Para una base de datos remota. Hoy el programa usa SQLite local y no las lee. |
 
-Ejemplo (sin valores reales):
+Cómo se llenan: después del `=`, sin comillas y sin espacios. Por ejemplo, el usuario
+`admin` se escribe `ADMIN_USUARIO=admin`. La clave se escribe igual, y debe tener letras y
+números (cada uno elige la suya; no se escribe en ningún otro lado):
 ```
-ADMIN_USUARIO=
+ADMIN_USUARIO=admin
 ADMIN_CLAVE=
 ```
 
 `ADMIN_USUARIO` y `ADMIN_CLAVE` solo se usan la primera vez que se ejecuta el programa,
 cuando todavía no hay usuarios. Ninguna contraseña queda escrita en el código.
+
+**Problemas comunes:**
+
+| Mensaje o situación | Qué pasa | Solución |
+| --- | --- | --- |
+| *"No hay usuarios todavía. Completa ADMIN_USUARIO y ADMIN_CLAVE en el .env"* | El programa no encontró el `.env` o está vacío. | Revisa los 3 puntos del recuadro de arriba (nombre exacto, carpeta y guardado). |
+| *"ADMIN_USUARIO o ADMIN_CLAVE del .env no sirven: ..."* | Los datos no cumplen las reglas (el mensaje dice cuál). | Corrige ese dato en el `.env`, guarda y vuelve a ejecutar. |
+| Cambié el `.env` y no pasa nada | El `.env` solo se usa cuando la base está vacía; si `agencia.db` ya tiene usuarios, se ignora. | Entra con el usuario que ya existe. Para partir de cero, borra `agencia.db` (**se pierden todos los datos guardados**) y ejecuta de nuevo. |
+| *"Usuario o contraseña incorrectos."* con los datos del `.env` | La base se creó antes con otros datos. | Igual que el caso anterior. |
 
 ## Cómo ejecutar
 
