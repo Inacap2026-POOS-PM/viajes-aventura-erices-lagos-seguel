@@ -108,9 +108,10 @@ cliente (2), reserva (3) y venta (5).
 python -m unittest -v
 ```
 
-Deben pasar 22 pruebas: 5 de inicio de sesión (`tests/test_login.py`), 5 de reservas
-(`tests/test_reservas.py`) y 12 de clientes, destinos, paquetes, costos, anulaciones y
-ventas (`tests/test_agencia.py`). Usan su propia base temporal y no tocan `agencia.db`.
+Deben pasar 26 pruebas: 5 de inicio de sesión (`tests/test_login.py`), 5 de reservas
+(`tests/test_reservas.py`), 12 de clientes, destinos, paquetes, costos, anulaciones y
+ventas (`tests/test_agencia.py`) y 4 de las clases del diagrama (`tests/test_clases.py`).
+Usan su propia base temporal y no tocan `agencia.db`.
 
 ## Estructura de carpetas
 
@@ -128,7 +129,8 @@ viajes-aventura-erices-lagos-seguel/
 │   ├── reserva.py          Reserva: fecha, estado, cantidad de personas, cliente y paquete.
 │   ├── persona.py          Persona: clase base abstracta de clientes y agentes.
 │   ├── destino.py          Destino: nombre, descripción y precio.
-│   ├── paquete.py          PaqueteTuristico: fechas, cupos, precio y sus destinos.
+│   ├── paquete.py          PaqueteTuristico: fechas, cupos, precio, sus destinos y calcular_costo().
+│   ├── agente.py           AgenteDeViaje: hereda de Persona (la gestión de agentes no se programó).
 │   ├── cliente.py          Cliente: hereda de Persona y valida RUT, correo y teléfono.
 │   ├── costo.py            CostoAsociado: extra opcional de un paquete.
 │   └── venta.py            Venta y DetalleVenta: total y recibo.
@@ -209,7 +211,11 @@ El plan de trabajo, con responsables, fechas y estado de cada tarea, está en la
 - Diagrama de casos de uso.
 - Diagrama BPMN (`docs/04_bpmn.md`).
 - Gestión de destinos y paquetes turísticos (pasos 10 y 11): `destino.py`, `paquete.py`,
-  `destino_repositorio.py`, `paquete_repositorio.py` y las opciones 4 y 5 de `main.py`.
+  `destino_repositorio.py` y `paquete_repositorio.py`.
+- Clientes, ventas, costos asociados y anulación de reservas: `cliente.py`, `venta.py`,
+  `costo.py` y sus repositorios.
+- Modificar, eliminar (ocultar) y recuperar destinos, paquetes y costos.
+- Menú completo en `pantallas.py` y `entrada.py`, y las pruebas de `tests/test_agencia.py`.
 - Ajustes al `.gitignore` y a la ruta de la imagen del diagrama de clases.
 
 **Diego Seguel**
@@ -218,6 +224,6 @@ El plan de trabajo, con responsables, fechas y estado de cada tarea, está en la
 - Base de datos según el modelo relacional: `db/01_esquema.sql`, `infraestructura/conexion.py` y `requirements.txt`.
 - Pruebas automáticas (`tests/`).
 - README para la entrega y corrección de `dominio/persona.py` (con permiso de Francisco).
-
-**[COMPLETAR]** Quién hizo clientes, ventas, costos asociados, anulación de reservas y la
-opción de modificar, eliminar y recuperar.
+- `calcular_costo()` de los paquetes y la clase `AgenteDeViaje` del diagrama.
+- Con acuerdo del grupo, corrección final de documentos: RNF de arquitectura, usabilidad y
+  validación, trazabilidad de casos de uso, backlog, título del BPMN y carta Gantt.
